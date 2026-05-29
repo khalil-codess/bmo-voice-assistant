@@ -1,0 +1,1639 @@
+﻿<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMO Assistant Vocal</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bmo-green: #7ec8a0;
+  --bmo-green-dark: #5aaa7f;
+  --bmo-green-light: #aee0c4;
+  --bmo-body: #72c4a0;
+  --bmo-screen: #1a1a2e;
+  --bmo-face-bg: #0d1b2a;
+  --bmo-eye: #e8f4f0;
+  --bmo-eye-pupil: #1a1a2e;
+  --bmo-mouth: #ff6b6b;
+  --bmo-btn-red: #e84545;
+  --bmo-btn-blue: #4a90d9;
+  --bmo-btn-yellow: #f5c842;
+  --bmo-btn-green: #5aaa7f;
+  --bmo-outline: #2a5a40;
+  --bot-bubble: #1e3a50;
+  --text-main: #e8f4f0;
+  --text-muted: #7ec8a0;
+  --bg: #0a1628;
+  --scanline: rgba(0,0,0,0.08);
+  --panel-bg: rgba(13,27,42,0.92);
+  --panel-border: rgba(126,200,160,0.22);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--bg);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'VT323', monospace;
+  overflow: hidden;
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(1px 1px at 10% 20%, rgba(126,200,160,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 30% 80%, rgba(74,144,217,0.3) 0%, transparent 100%),
+    radial-gradient(1px 1px at 70% 40%, rgba(126,200,160,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 85% 70%, rgba(255,255,255,0.2) 0%, transparent 100%),
+    radial-gradient(600px at 30% 40%, rgba(126,200,160,0.05) 0%, transparent 70%),
+    radial-gradient(400px at 80% 70%, rgba(74,144,217,0.07) 0%, transparent 70%);
+  pointer-events: none; z-index: 0;
+}
+
+/* â”€â”€ APP LAYOUT â”€â”€ */
+.app {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 18px;
+  align-items: flex-start;
+  justify-content: center;
+  width: 100%;
+  max-width: 1680px;
+  padding: 20px 28px;
+  position: relative; z-index: 1;
+  height: 100vh;
+}
+.app.sidebar-collapsed {
+  grid-template-columns: minmax(0, 1fr);
+  padding-left: 82px;
+}
+.app.sidebar-collapsed .sidebar {
+  display: none;
+}
+.app.sidebar-collapsed .sidebar-rail {
+  display: flex;
+}
+
+.sidebar {
+  width: 100%;
+  height: calc(100vh - 40px);
+  flex-shrink: 0;
+  background: rgba(8, 19, 35, 0.94);
+  border: 2px solid var(--panel-border);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: inset 0 0 30px rgba(0,0,0,.25), 0 18px 48px rgba(0,0,0,.36);
+}
+
+.sidebar-rail {
+  display: none;
+  position: fixed;
+  top: 20px;
+  left: 22px;
+  z-index: 20;
+}
+
+.sidebar-head {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-bottom: 1px solid var(--panel-border);
+}
+
+.sidebar-top {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+}
+
+.sidebar-title {
+  font-family:'Press Start 2P',monospace;
+  color: var(--bmo-green-light);
+  font-size: 8px;
+  letter-spacing: .08em;
+}
+
+.new-chat-btn {
+  width: 100%;
+  border: 1px solid rgba(126,200,160,.32);
+  background: var(--bmo-green-dark);
+  color: white;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-family:'Press Start 2P',monospace;
+  font-size: 7px;
+  cursor: pointer;
+}
+.new-chat-btn:hover { background: var(--bmo-green); }
+
+.search-box {
+  width: 100%;
+  background: rgba(126,200,160,.07);
+  border: 1px solid rgba(126,200,160,.24);
+  border-radius: 8px;
+  color: var(--text-main);
+  outline: none;
+  padding: 8px 10px;
+  font-family:'VT323',monospace;
+  font-size: 18px;
+}
+.search-box::placeholder { color: rgba(126,200,160,.35); }
+.search-box:focus { border-color: rgba(126,200,160,.6); }
+
+.thread-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+}
+.thread-list::-webkit-scrollbar { width: 4px; }
+.thread-list::-webkit-scrollbar-thumb { background: rgba(126,200,160,.3); border-radius: 2px; }
+
+.thread-item {
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: rgba(126,200,160,.055);
+  color: var(--text-main);
+  display: grid;
+  grid-template-columns: 1fr 28px;
+  gap: 6px;
+  align-items: center;
+  padding: 9px;
+}
+.thread-item.active {
+  background: rgba(126,200,160,.15);
+  border-color: rgba(126,200,160,.35);
+}
+.thread-open {
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  font-family:'VT323',monospace;
+}
+.thread-name {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 18px;
+  line-height: 1.1;
+}
+.thread-meta {
+  display: block;
+  margin-top: 4px;
+  color: rgba(126,200,160,.45);
+  font-size: 13px;
+}
+.thread-delete {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid rgba(232,69,69,.25);
+  background: rgba(232,69,69,.08);
+  color: #ff8a8a;
+  cursor: pointer;
+  font-family:'Press Start 2P',monospace;
+  font-size: 8px;
+}
+.thread-delete:hover { background: rgba(232,69,69,.22); }
+
+.sidebar-foot {
+  border-top: 1px solid var(--panel-border);
+  padding: 10px 14px;
+  font-family:'Press Start 2P',monospace;
+  font-size: 6px;
+  color: rgba(126,200,160,.42);
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   BMO CHARACTER
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.bmo-wrap {
+  width: auto;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  position: static;
+  pointer-events: auto;
+}
+
+.bmo-body {
+  width: 58px;
+  background: var(--bmo-body);
+  border-radius: 12px;
+  border: 2px solid var(--bmo-outline);
+  position: relative;
+  box-shadow: 0 0 0 1px rgba(126,200,160,0.25), 0 10px 24px rgba(0,0,0,0.45), inset 0 1px 0 rgba(255,255,255,0.2);
+  padding-bottom: 5px;
+}
+
+.bmo-screen {
+  margin: 6px 6px 4px;
+  background: var(--bmo-screen);
+  border-radius: 7px;
+  border: 2px solid var(--bmo-outline);
+  overflow: hidden;
+  position: relative;
+  aspect-ratio: 1;
+  box-shadow: inset 0 0 20px rgba(0,0,0,0.8), 0 0 10px rgba(126,200,160,0.2);
+}
+
+.bmo-screen::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: repeating-linear-gradient(to bottom, var(--scanline) 0px, var(--scanline) 1px, transparent 1px, transparent 3px);
+  pointer-events: none; z-index: 10;
+}
+
+.bmo-face {
+  width: 100%; height: 100%;
+  background: var(--bmo-face-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+  transition: background 0.3s;
+}
+
+/* â”€â”€ EYES â”€â”€ */
+.eyes { display: flex; gap: 7px; align-items: center; }
+
+.eye {
+  width: 11px; height: 13px;
+  background: var(--bmo-eye);
+  border-radius: 50% 50% 45% 45%;
+  position: relative;
+  box-shadow: 0 0 8px rgba(232,244,240,0.4);
+  transition: transform 0.15s ease, height 0.12s ease, border-radius 0.12s ease;
+  overflow: hidden;
+}
+
+/* pupil */
+.eye::before {
+  content: '';
+  position: absolute;
+  width: 5px; height: 6px;
+  background: var(--bmo-eye-pupil);
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -40%);
+  transition: transform 0.35s cubic-bezier(.34,1.56,.64,1);
+  z-index: 2;
+}
+
+/* shine */
+.eye::after {
+  content: '';
+  position: absolute;
+  width: 2px; height: 2px;
+  background: rgba(255,255,255,0.9);
+  border-radius: 50%;
+  top: 3px; left: 3px;
+  z-index: 3;
+  transition: opacity 0.2s;
+}
+
+/* blink */
+.eye.blink { height: 3px !important; border-radius: 50% !important; }
+.eye.blink::before { opacity: 0; }
+.eye.blink::after  { opacity: 0; }
+
+/* happy eyes */
+.bmo-face.speaking .eye {
+  border-radius: 50% 50% 35% 35%;
+  box-shadow: 0 0 12px rgba(255,107,107,0.5);
+}
+
+/* listening eyes */
+.bmo-face.listening .eye {
+  background: #c8ffe0;
+  box-shadow: 0 0 12px rgba(126,200,160,0.7);
+  animation: eyePop 0.8s ease-in-out infinite alternate;
+}
+
+/* thinking eyes */
+.bmo-face.thinking .eye {
+  background: #fff8c8;
+  box-shadow: 0 0 10px rgba(245,200,66,0.5);
+}
+
+@keyframes eyePop {
+  from { transform: scale(1); }
+  to   { transform: scale(1.1); }
+}
+
+/* â”€â”€ MOUTH â”€â”€ */
+.bmo-mouth {
+  width: 16px; height: 5px;
+  border-bottom: 2px solid var(--bmo-mouth);
+  border-radius: 0 0 20px 20px;
+  transition: all 0.2s;
+}
+
+.bmo-face.speaking .bmo-mouth { animation: talk 0.25s steps(1) infinite; }
+.bmo-face.listening .bmo-mouth { border-color: var(--bmo-green-light); width: 24px; }
+.bmo-face.thinking  .bmo-mouth { border-color: #f5c842; width: 28px; border-radius: 0 0 12px 12px; }
+
+@keyframes talk {
+  0%  { width:16px; height:5px; border-radius:0 0 20px 20px; }
+  33% { width:12px; height:4px; border-radius:50%; border-bottom-width:2px; }
+  66% { width:20px; height:7px; border-radius:0 0 26px 26px; }
+}
+
+/* â”€â”€ LISTEN WAVE â”€â”€ */
+.listen-wave {
+  position: absolute; bottom: 8px;
+  display: none; gap: 3px; align-items: flex-end; height: 20px;
+}
+.bmo-face.listening .listen-wave { display: flex; }
+.listen-wave span {
+  width: 3px; background: var(--bmo-green-light); border-radius: 2px;
+  animation: wave 0.6s ease-in-out infinite;
+}
+.listen-wave span:nth-child(1){ height:6px;  animation-delay:0s; }
+.listen-wave span:nth-child(2){ height:14px; animation-delay:0.1s; }
+.listen-wave span:nth-child(3){ height:10px; animation-delay:0.2s; }
+.listen-wave span:nth-child(4){ height:18px; animation-delay:0.15s; }
+.listen-wave span:nth-child(5){ height:8px;  animation-delay:0.05s; }
+.listen-wave span:nth-child(6){ height:14px; animation-delay:0.25s; }
+.listen-wave span:nth-child(7){ height:6px;  animation-delay:0.3s; }
+@keyframes wave { 0%,100%{transform:scaleY(1)} 50%{transform:scaleY(1.8)} }
+
+/* â”€â”€ THINK DOTS â”€â”€ */
+.think-dots {
+  position: absolute; bottom: 8px;
+  display: none; gap: 5px; align-items: center;
+}
+.bmo-face.thinking .think-dots { display: flex; }
+.think-dots span {
+  width: 6px; height: 6px; background: #f5c842; border-radius: 50%;
+  animation: dotpulse 1s ease-in-out infinite;
+}
+.think-dots span:nth-child(2){ animation-delay:0.2s; }
+.think-dots span:nth-child(3){ animation-delay:0.4s; }
+@keyframes dotpulse { 0%,100%{opacity:.3;transform:scale(.8)} 50%{opacity:1;transform:scale(1.2)} }
+
+/* screen glow */
+.bmo-face.listening::before,
+.bmo-face.speaking::before {
+  content: '';
+  position: absolute; inset: -4px; border-radius: 12px;
+  background: radial-gradient(ellipse at center, rgba(126,200,160,0.15) 0%, transparent 70%);
+  animation: screenGlow 1s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes screenGlow { from{opacity:.5} to{opacity:1} }
+
+/* â”€â”€ BMO BOTTOM â”€â”€ */
+.bmo-panel { display: none; }
+.bmo-label { font-family:'Press Start 2P',monospace; font-size:6px; color:var(--bmo-outline); text-align:center; letter-spacing:.05em; margin-bottom:2px; }
+.bmo-buttons-row { display:flex; gap:8px; justify-content:center; }
+.bmo-btn { width:18px; height:18px; border-radius:50%; border:2px solid var(--bmo-outline); cursor:pointer; transition:transform .1s,filter .1s; box-shadow:0 2px 4px rgba(0,0,0,.4); }
+.bmo-btn:active{transform:scale(.88)} .bmo-btn:hover{filter:brightness(1.2)}
+.bmo-btn.red{background:var(--bmo-btn-red)} .bmo-btn.blue{background:var(--bmo-btn-blue)}
+.bmo-btn.yellow{background:var(--bmo-btn-yellow)} .bmo-btn.green{background:var(--bmo-btn-green)}
+.bmo-dpad { display:grid; grid-template-columns:repeat(3,14px); grid-template-rows:repeat(3,14px); gap:2px; justify-content:center; }
+.dpad-cell{background:var(--bmo-outline);border-radius:2px} .dpad-cell.center{background:#2a5a40} .dpad-cell.empty{background:transparent}
+.bmo-side-port { display:none; }
+.bmo-side-port.left{left:-6px} .bmo-side-port.right{right:-6px}
+.bmo-legs { display:none; }
+.leg { width:28px; height:20px; background:var(--bmo-body); border:4px solid var(--bmo-outline); border-top:none; border-radius:0 0 8px 8px; }
+.bmo-status {
+  font-family:'Press Start 2P',monospace;
+  font-size:7px;
+  color:var(--bmo-green-light);
+  letter-spacing:.08em;
+  opacity:.85;
+  min-height:14px;
+  padding: 6px 8px;
+  border:1px solid var(--panel-border);
+  border-radius:8px;
+  background:rgba(13,27,42,.82);
+  animation:blink-cursor 1s step-end infinite;
+}
+@keyframes blink-cursor { 50%{opacity:.5} }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   CHAT PANEL
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.chat-panel {
+  grid-column: 2;
+  min-width: 0;
+  display: flex; flex-direction: column; gap: 10px;
+  height: calc(100vh - 40px);
+}
+
+/* header row */
+.chat-header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 46px;
+}
+
+.header-brand {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  min-width:0;
+}
+
+.brand-copy {
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+  min-width:0;
+}
+
+.header-actions {
+  display:flex;
+  gap:8px;
+  align-items:center;
+  flex-shrink:0;
+}
+
+.chat-title {
+  font-family:'Press Start 2P',monospace; font-size:13px;
+  color:var(--bmo-green-light); letter-spacing:.05em;
+  text-shadow:0 0 20px rgba(126,200,160,0.6);
+}
+
+/* connection pill */
+.conn-pill {
+  display:flex; align-items:center; gap:6px;
+  font-family:'Press Start 2P',monospace; font-size:6px;
+  color:rgba(126,200,160,.5); letter-spacing:.08em;
+}
+.conn-dot {
+  width:6px; height:6px; border-radius:50%; background:#e84545;
+  transition: background .4s;
+}
+.conn-dot.on { background:#4ade80; animation:connPulse 2s ease-in-out infinite; }
+@keyframes connPulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+/* settings button */
+.icon-btn {
+  width:34px; height:34px; border-radius:8px;
+  border:1px solid var(--panel-border); background:rgba(126,200,160,.07);
+  color:var(--bmo-green-light); font-size:16px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:all .15s;
+}
+.icon-btn:hover { background:rgba(126,200,160,.18); border-color:rgba(126,200,160,.5); }
+
+/* messages */
+.messages {
+  flex:1; background:var(--panel-bg); border:2px solid var(--panel-border);
+  border-radius:12px; overflow-y:auto; padding:18px;
+  display:flex; flex-direction:column; gap:12px;
+  position:relative; backdrop-filter:blur(8px);
+  box-shadow:0 0 0 1px rgba(126,200,160,.1), inset 0 0 40px rgba(0,0,0,.3);
+  scroll-behavior: smooth;
+}
+.messages::-webkit-scrollbar{width:4px}
+.messages::-webkit-scrollbar-thumb{background:rgba(126,200,160,.3);border-radius:2px}
+.messages::before {
+  content:''; position:absolute; inset:0;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.03) 0px,rgba(0,0,0,.03) 1px,transparent 1px,transparent 4px);
+  pointer-events:none; border-radius:14px; z-index:10;
+}
+
+/* message row */
+.msg-row { display:flex; gap:10px; align-items:flex-end; animation:msgIn .25s ease-out; }
+.msg-row.user { flex-direction:row-reverse; }
+@keyframes msgIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+.msg-avatar {
+  width:32px; height:32px; border-radius:8px; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center;
+  font-family:'Press Start 2P',monospace; font-size:8px;
+  border:2px solid rgba(255,255,255,.15);
+}
+.msg-avatar.bmo { background:var(--bmo-green-dark); color:white; box-shadow:0 0 8px rgba(126,200,160,.3); }
+.msg-avatar.user {
+  width:26px;
+  height:26px;
+  border-radius:50%;
+  background:rgba(74,144,217,.12);
+  border:1px solid rgba(122,196,224,.35);
+  color:#a8d8f0;
+  font-size:0;
+}
+.msg-avatar.user::before {
+  content:'';
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:currentColor;
+  box-shadow:0 10px 0 3px currentColor;
+  transform:translateY(-5px) scale(.75);
+  opacity:.75;
+}
+
+.bubble {
+  max-width:80%; padding:10px 14px; border-radius:14px;
+  font-family:'VT323',monospace; font-size:20px; line-height:1.4; position:relative;
+}
+.bubble.bmo { background:var(--bot-bubble); color:var(--text-main); border:1px solid rgba(126,200,160,.2); border-bottom-left-radius:4px; box-shadow:0 2px 12px rgba(0,0,0,.3); }
+.bubble.user { background:#1a3a5c; color:#a8d8f0; border:1px solid rgba(74,144,217,.3); border-bottom-right-radius:4px; box-shadow:0 2px 12px rgba(0,0,0,.3); }
+.bubble.typing::after { content:'|'; animation:cursorBlink .7s step-end infinite; color:var(--bmo-green-light); margin-left:2px; }
+@keyframes cursorBlink { 50%{opacity:0} }
+
+.msg-time { font-family:'VT323',monospace; font-size:13px; color:rgba(126,200,160,.4); margin:0 6px 2px; white-space:nowrap; }
+
+.welcome { text-align:center; padding:24px 0; color:rgba(126,200,160,.4); font-size:16px; font-family:'VT323',monospace; letter-spacing:.05em; }
+
+/* â”€â”€ INPUT â”€â”€ */
+.input-area {
+  background:var(--panel-bg); border:2px solid var(--panel-border);
+  border-radius:12px; padding:10px 12px;
+  display:flex; gap:8px; align-items:center; backdrop-filter:blur(8px);
+}
+.input-field {
+  flex:1; background:transparent; border:none; outline:none;
+  font-family:'VT323',monospace; font-size:22px; color:var(--text-main);
+  caret-color:var(--bmo-green-light); letter-spacing:.03em;
+}
+.input-field::placeholder { color:rgba(126,200,160,.35); }
+
+.action-btn {
+  width:40px; height:40px; border-radius:999px;
+  border:1px solid rgba(126,200,160,.34); background:rgba(126,200,160,.075);
+  color:var(--bmo-green-light); font-size:15px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; transition:all .15s; flex-shrink:0;
+  font-family:'Press Start 2P',monospace;
+  line-height:1;
+  box-shadow: inset 0 0 12px rgba(0,0,0,.22);
+}
+.action-btn svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.action-btn:hover { background:rgba(126,200,160,.16); border-color:rgba(126,200,160,.65); box-shadow:0 0 12px rgba(126,200,160,.18), inset 0 0 12px rgba(0,0,0,.18); }
+.action-btn:active { transform:scale(.93); }
+.action-btn.send { background:var(--bmo-green-dark); border-color:rgba(174,224,196,.45); color:white; }
+.action-btn.send:hover { background:var(--bmo-green); box-shadow:0 0 16px rgba(126,200,160,.34); }
+.action-btn.mic-active { background:rgba(232,69,69,.2); border-color:var(--bmo-btn-red); color:var(--bmo-btn-red); animation:micPulse .8s ease-in-out infinite; }
+@keyframes micPulse { 0%,100%{box-shadow:0 0 0 0 rgba(232,69,69,.4)} 50%{box-shadow:0 0 0 6px rgba(232,69,69,0)} }
+
+/* â”€â”€ FOOTER ROW â”€â”€ */
+.footer-row { display:flex; justify-content:space-between; align-items:center; padding:6px 4px 0; gap:8px; }
+.footer-info { font-family:'Press Start 2P',monospace; font-size:6px; color:rgba(126,200,160,.3); }
+
+/* quick actions */
+.quick-row { display:flex; gap:6px; flex-wrap:wrap; }
+.quick-btn {
+  font-family:'VT323',monospace; font-size:15px;
+  background:rgba(126,200,160,.07); border:1px solid rgba(126,200,160,.2);
+  color:var(--bmo-green-light); border-radius:8px; padding:4px 10px;
+  cursor:pointer; transition:all .15s; white-space:nowrap;
+}
+.quick-btn:hover { background:rgba(126,200,160,.18); border-color:rgba(126,200,160,.5); }
+
+@keyframes drawerIn { from{opacity:0;transform:scale(.96)} to{opacity:1;transform:scale(1)} }
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   SETTINGS MODAL
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+.modal-backdrop {
+  display:none; position:fixed; inset:0; background:rgba(0,0,0,.6);
+  z-index:200; backdrop-filter:blur(3px); align-items:center; justify-content:center;
+}
+.modal-backdrop.open { display:flex; }
+
+.modal {
+  background:#0d1b2a; border:2px solid var(--panel-border);
+  border-radius:20px; width:min(480px,92vw); overflow:hidden;
+  box-shadow:0 40px 100px rgba(0,0,0,.8);
+  animation:drawerIn .22s ease-out;
+}
+.modal-header {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:18px 22px; border-bottom:1px solid var(--panel-border);
+}
+.modal-title { font-family:'Press Start 2P',monospace; font-size:9px; color:var(--bmo-green-light); letter-spacing:.1em; }
+.modal-body { padding:22px; display:flex; flex-direction:column; gap:20px; }
+
+.setting-group { display:flex; flex-direction:column; gap:8px; }
+.setting-label { font-family:'Press Start 2P',monospace; font-size:7px; color:rgba(126,200,160,.7); letter-spacing:.08em; }
+
+.setting-select, .setting-range {
+  background:rgba(126,200,160,.07); border:1px solid rgba(126,200,160,.25);
+  border-radius:8px; color:var(--text-main); font-family:'VT323',monospace; font-size:19px;
+  padding:8px 12px; outline:none; width:100%; cursor:pointer;
+  transition:border-color .15s;
+}
+.setting-select:focus, .setting-range:focus { border-color:rgba(126,200,160,.6); }
+option { background:#0d1b2a; }
+
+.setting-range { padding:6px 12px; accent-color:var(--bmo-green); }
+
+.toggle-row { display:flex; align-items:center; justify-content:space-between; }
+.toggle-label { font-family:'VT323',monospace; font-size:19px; color:var(--text-muted); }
+.toggle {
+  width:40px; height:22px; background:rgba(126,200,160,.15);
+  border:1px solid rgba(126,200,160,.3); border-radius:11px;
+  cursor:pointer; position:relative; transition:background .2s;
+}
+.toggle.on { background:var(--bmo-green-dark); }
+.toggle::after {
+  content:''; position:absolute; width:16px; height:16px;
+  background:white; border-radius:50%; top:2px; left:2px;
+  transition:transform .2s; box-shadow:0 1px 4px rgba(0,0,0,.4);
+}
+.toggle.on::after { transform:translateX(18px); }
+
+.modal-footer { padding:14px 22px 20px; display:flex; gap:10px; justify-content:flex-end; }
+.primary-btn {
+  font-family:'Press Start 2P',monospace; font-size:7px; letter-spacing:.06em;
+  background:var(--bmo-green-dark); border:none; color:white;
+  border-radius:8px; padding:9px 18px; cursor:pointer; transition:all .15s;
+}
+.primary-btn:hover { background:var(--bmo-green); box-shadow:0 0 14px rgba(126,200,160,.4); }
+
+/* â”€â”€ RESPONSIVE â”€â”€ */
+@media (max-width: 760px) {
+  .app { display:flex; flex-direction:column; align-items:center; padding:16px; gap:16px; height:auto; overflow:auto; }
+  .app.sidebar-collapsed .sidebar { display:none; }
+  .sidebar { display:none; width:100%; height:260px; }
+  .sidebar.open { display:flex; }
+  .chat-panel { max-height:calc(100vh - 180px); width:100%; }
+  .chat-header { padding-left:0; }
+  .bmo-wrap { position:static; flex-direction:row; width:100%; justify-content:center; gap:10px; }
+  .bmo-wrap .bmo-body { width:58px; }
+  .bmo-status { display:block; }
+  body { overflow:auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+  <button class="icon-btn sidebar-rail" onclick="toggleSidebar()" title="Afficher les discussions">☰</button>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-top">
+        <div class="sidebar-title">DISCUSSIONS</div>
+        <button class="icon-btn" onclick="toggleSidebar()" title="Masquer les discussions">‹</button>
+      </div>
+      <button class="new-chat-btn" onclick="newDiscussion()">NOUVEAU CHAT</button>
+      <input class="search-box" id="threadSearch" type="search" placeholder="Chercher..." oninput="renderSidebar()">
+    </div>
+    <div class="thread-list" id="threadList"></div>
+    <div class="sidebar-foot" id="threadCount">0 DISCUSSIONS</div>
+  </aside>
+
+  <!-- â•â• CHAT â•â• -->
+  <div class="chat-panel">
+    <div class="chat-header">
+      <div class="header-brand">
+        <div class="bmo-wrap">
+          <div class="bmo-body">
+            <div class="bmo-side-port left"></div>
+            <div class="bmo-side-port right"></div>
+            <div class="bmo-screen">
+              <div class="bmo-face idle" id="bmoFace">
+                <div class="eyes">
+                  <div class="eye" id="eyeL"></div>
+                  <div class="eye" id="eyeR"></div>
+                </div>
+                <div class="bmo-mouth"></div>
+                <div class="listen-wave">
+                  <span></span><span></span><span></span><span></span>
+                  <span></span><span></span><span></span>
+                </div>
+                <div class="think-dots">
+                  <span></span><span></span><span></span>
+                </div>
+              </div>
+            </div>
+            <div class="bmo-panel">
+              <div class="bmo-label">BMO v2.0</div>
+              <div class="bmo-buttons-row">
+                <div class="bmo-btn red"></div>
+                <div class="bmo-btn blue"></div>
+                <div class="bmo-btn yellow"></div>
+                <div class="bmo-btn green"></div>
+              </div>
+              <div class="bmo-dpad">
+                <div class="dpad-cell empty"></div><div class="dpad-cell"></div><div class="dpad-cell empty"></div>
+                <div class="dpad-cell"></div><div class="dpad-cell center"></div><div class="dpad-cell"></div>
+                <div class="dpad-cell empty"></div><div class="dpad-cell"></div><div class="dpad-cell empty"></div>
+              </div>
+            </div>
+          </div>
+          <div class="bmo-legs"><div class="leg"></div><div class="leg"></div></div>
+        </div>
+        <div class="brand-copy">
+          <div class="chat-title">BMO ASSISTANT</div>
+          <div class="bmo-status" id="bmoStatus">PRET</div>
+        </div>
+      </div>
+      <div class="header-actions">
+        <div class="conn-pill">
+          <div class="conn-dot" id="connDot"></div>
+          <span id="connLabel">DECONNECTE</span>
+        </div>
+        <button class="icon-btn" onclick="openSettings()" title="Parametres">⚙</button>
+      </div>
+    </div>
+
+    <div class="messages" id="chat">
+      <div class="welcome">
+        INITIALISATION SYSTEME<br><br>
+        Dis bonjour a BMO ou appuie sur le micro
+      </div>
+    </div>
+
+    <div class="quick-row">
+      <button class="quick-btn" onclick="quickSend('check my email')">Mail</button>
+      <button class="quick-btn" onclick="quickSend('weather in Tunis')">Weather</button>
+      <button class="quick-btn" onclick="quickSend('what is on my calendar today')">Calendar</button>
+      <button class="quick-btn" onclick="quickSend('any reminders?')">Reminders</button>
+    </div>
+
+    <div>
+      <div class="input-area">
+        <input class="input-field" id="msg" placeholder="Parle a BMO..."
+          onkeydown="if(event.key==='Enter') sendMsg()" autocomplete="off"/>
+        <button class="action-btn" onclick="toggleVoice()" id="micBtn" title="Parler">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 14a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v4a4 4 0 0 0 4 4Z"></path>
+            <path d="M19 10a7 7 0 0 1-14 0"></path>
+            <path d="M12 17v4"></path>
+            <path d="M8 21h8"></path>
+          </svg>
+        </button>
+        <button class="action-btn send" onclick="sendMsg()" title="Envoyer">GO</button>
+      </div>
+      <div class="footer-row">
+        <div class="footer-info" id="footerInfo">0 MESSAGES</div>
+        <div class="footer-info" id="techStack">STT: WHISPER &nbsp;|&nbsp; LLM: GROQ &nbsp;|&nbsp; TTS: WEB</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- â•â• SETTINGS MODAL â•â• -->
+<div class="modal-backdrop" id="settingsModal" onclick="closeSettings(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">PARAMETRES</span>
+      <button class="icon-btn" onclick="closeSettings()" title="Fermer">X</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="setting-group">
+        <span class="setting-label">LANGUE DE RECONNAISSANCE</span>
+        <select class="setting-select" id="sttLang">
+          <option value="fr-FR">Francais</option>
+          <option value="en-US">English</option>
+          <option value="ar-TN">Arabe (Tunisien)</option>
+          <option value="ar-SA">Arabe (Standard)</option>
+          <option value="es-ES">Espanol</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">VOIX TTS</span>
+        <select class="setting-select" id="ttsVoice">
+          <option value="">Voix par defaut du systeme</option>
+        </select>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">VITESSE DE PAROLE</span>
+        <input type="range" class="setting-range" id="ttsRate" min="0.5" max="2" step="0.1" value="1">
+        <span class="setting-label" id="rateLabel">1.0x</span>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">VOLUME</span>
+        <input type="range" class="setting-range" id="ttsVolume" min="0" max="1" step="0.1" value="1">
+        <span class="setting-label" id="volLabel">100%</span>
+      </div>
+
+      <div class="setting-group">
+        <div class="toggle-row">
+          <span class="toggle-label">Reponse vocale auto</span>
+          <div class="toggle on" id="autoSpeakToggle" onclick="toggleAutoSpeak()"></div>
+        </div>
+        <div class="toggle-row">
+          <span class="toggle-label">Son de notification</span>
+          <div class="toggle on" id="soundToggle" onclick="toggleSound()"></div>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">SERVEUR WEBSOCKET</span>
+        <input class="setting-select" id="wsUrl" type="text" value="ws://localhost:8001/chat/ws" style="border-radius:8px;padding:8px 12px;">
+      </div>
+
+      <div class="setting-group">
+        <span class="setting-label">SERVEUR API HTTP</span>
+        <input class="setting-select" id="apiUrl" type="text" value="http://localhost:8001" style="border-radius:8px;padding:8px 12px;">
+      </div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="primary-btn" onclick="saveSettings()">SAUVEGARDER</button>
+    </div>
+  </div>
+</div>
+
+<!-- â•â• SEND EMAIL MODAL â•â• -->
+<div class="modal-backdrop" id="emailModal" onclick="closeEmailModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span class="modal-title">ENVOYER EMAIL</span>
+      <button class="icon-btn" onclick="closeEmailModal()" title="Fermer">X</button>
+    </div>
+    <div class="modal-body">
+      <div class="setting-group">
+        <span class="setting-label">DESTINATAIRE</span>
+        <input class="setting-select" id="emailTo" type="email" placeholder="ami@example.com" style="border-radius:8px;padding:8px 12px;">
+      </div>
+      <div class="setting-group">
+        <span class="setting-label">SUJET</span>
+        <input class="setting-select" id="emailSubject" type="text" placeholder="Sujet" style="border-radius:8px;padding:8px 12px;">
+      </div>
+      <div class="setting-group">
+        <span class="setting-label">MESSAGE</span>
+        <textarea class="setting-select" id="emailBody" rows="5" placeholder="Message..." style="border-radius:8px;padding:8px 12px;resize:vertical;"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="primary-btn" onclick="sendEmailFromModal()">ENVOYER</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   SETTINGS STATE
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+let settings = JSON.parse(localStorage.getItem('bmo_settings') || 'null') || {
+  sttLang: 'fr-FR',
+  ttsVoice: '',
+  ttsRate: 1,
+  ttsVolume: 1,
+  autoSpeak: true,
+  sound: true,
+  wsUrl: 'ws://localhost:8001/chat/ws',
+  apiUrl: 'http://localhost:8001'
+};
+
+if (settings.wsUrl === 'ws://localhost:8000/chat/ws') settings.wsUrl = 'ws://localhost:8001/chat/ws';
+if (!settings.apiUrl || settings.apiUrl === 'http://localhost:8000') settings.apiUrl = 'http://localhost:8001';
+
+function loadSettingsUI() {
+  document.getElementById('sttLang').value    = settings.sttLang;
+  document.getElementById('ttsRate').value    = settings.ttsRate;
+  document.getElementById('ttsVolume').value  = settings.ttsVolume;
+  document.getElementById('wsUrl').value      = settings.wsUrl;
+  document.getElementById('apiUrl').value     = settings.apiUrl;
+  document.getElementById('rateLabel').textContent  = settings.ttsRate + 'x';
+  document.getElementById('volLabel').textContent   = Math.round(settings.ttsVolume*100)+'%';
+  document.getElementById('autoSpeakToggle').className = 'toggle ' + (settings.autoSpeak ? 'on' : '');
+  document.getElementById('soundToggle').className     = 'toggle ' + (settings.sound ? 'on' : '');
+  document.getElementById('techStack').textContent = `STT: WHISPER | LLM: GROQ | TTS: ${settings.ttsVoice || 'DEFAULT'}`;
+}
+
+// Populate TTS voices
+function loadVoices() {
+  const voices = speechSynthesis.getVoices();
+  const sel = document.getElementById('ttsVoice');
+  sel.innerHTML = '<option value="">Voix par defaut</option>';
+  voices.forEach(v => {
+    const opt = document.createElement('option');
+    opt.value = v.name; opt.textContent = `${v.name} (${v.lang})`;
+    if (v.name === settings.ttsVoice) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+document.getElementById('ttsRate').oninput = e => {
+  document.getElementById('rateLabel').textContent = parseFloat(e.target.value).toFixed(1)+'x';
+};
+document.getElementById('ttsVolume').oninput = e => {
+  document.getElementById('volLabel').textContent = Math.round(e.target.value*100)+'%';
+};
+
+function toggleAutoSpeak() {
+  settings.autoSpeak = !settings.autoSpeak;
+  document.getElementById('autoSpeakToggle').className = 'toggle ' + (settings.autoSpeak ? 'on' : '');
+  localStorage.setItem('bmo_settings', JSON.stringify(settings));
+}
+function toggleSound() {
+  settings.sound = !settings.sound;
+  document.getElementById('soundToggle').className = 'toggle ' + (settings.sound ? 'on' : '');
+  localStorage.setItem('bmo_settings', JSON.stringify(settings));
+}
+
+function applySidebarState() {
+  const collapsed = localStorage.getItem('bmo_sidebar_collapsed') === 'true';
+  document.querySelector('.app').classList.toggle('sidebar-collapsed', collapsed);
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar() {
+  const app = document.querySelector('.app');
+  const collapsed = !app.classList.contains('sidebar-collapsed');
+  app.classList.toggle('sidebar-collapsed', collapsed);
+  document.getElementById('sidebar').classList.remove('open');
+  localStorage.setItem('bmo_sidebar_collapsed', collapsed ? 'true' : 'false');
+}
+
+function saveSettings() {
+  settings.sttLang   = document.getElementById('sttLang').value;
+  settings.ttsVoice  = document.getElementById('ttsVoice').value;
+  settings.ttsRate   = parseFloat(document.getElementById('ttsRate').value);
+  settings.ttsVolume = parseFloat(document.getElementById('ttsVolume').value);
+  settings.wsUrl     = document.getElementById('wsUrl').value.trim();
+  settings.apiUrl    = document.getElementById('apiUrl').value.replace(/\/$/, '');
+  localStorage.setItem('bmo_settings', JSON.stringify(settings));
+  loadSettingsUI();
+  closeSettings();
+  // Reconnect if URL changed
+  connectWS();
+  startReminderWatcher();
+}
+
+function openSettings()  { loadSettingsUI(); loadVoices(); document.getElementById('settingsModal').classList.add('open'); }
+function closeSettings(e){ if (!e || e.target === document.getElementById('settingsModal')) document.getElementById('settingsModal').classList.remove('open'); }
+
+function openEmailModal() {
+  document.getElementById('emailModal').classList.add('open');
+}
+
+function closeEmailModal(e) {
+  if (!e || e.target === document.getElementById('emailModal')) document.getElementById('emailModal').classList.remove('open');
+}
+
+let reminderTimer = null;
+
+function startReminderWatcher() {
+  if (reminderTimer) clearInterval(reminderTimer);
+  checkDueReminders();
+  reminderTimer = setInterval(checkDueReminders, 2000);
+}
+
+async function checkDueReminders() {
+  try {
+    const response = await fetch(`${settings.apiUrl}/reminders/due`);
+    if (!response.ok) return;
+
+    const data = await response.json();
+    const reminders = data.reminders || [];
+    reminders.forEach(reminder => {
+      const text = `REMINDER: ${reminder.text}`;
+      const bubble = appendMessage('bmo', text);
+      bubble.style.borderColor = 'rgba(245,200,66,.65)';
+      bubble.style.boxShadow = '0 0 18px rgba(245,200,66,.18)';
+      chatHistory.push({ role:'bmo', text, time:getTime() });
+      saveHistory();
+      if (settings.autoSpeak) speakText(text);
+    });
+  } catch (error) {
+    // Keep the chat quiet when the backend is temporarily offline.
+  }
+}
+
+async function sendEmailFromModal() {
+  const to = document.getElementById('emailTo').value.trim();
+  const subject = document.getElementById('emailSubject').value.trim();
+  const body = document.getElementById('emailBody').value.trim();
+
+  if (!to || !body) {
+    appendMessage('bmo', 'Il manque le destinataire ou le message.');
+    return;
+  }
+
+  appendMessage('user', `Email a ${to}${subject ? ': ' + subject : ''}`);
+  setBmoState('thinking');
+
+  try {
+    const response = await fetch(`${settings.apiUrl}/email/send`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ to, subject, body })
+    });
+    const data = await response.json();
+    const text = data.response || data.detail || 'Reponse inconnue du serveur.';
+    appendMessage('bmo', Array.isArray(text) ? JSON.stringify(text) : text);
+    chatHistory.push({ role:'user', text:`Email a ${to}${subject ? ': ' + subject : ''}`, time:getTime() });
+    chatHistory.push({ role:'bmo', text:Array.isArray(text) ? JSON.stringify(text) : text, time:getTime() });
+    saveHistory();
+    if (response.ok) closeEmailModal();
+  } catch (error) {
+    appendMessage('bmo', `Impossible de contacter le serveur email: ${error.message}`);
+  } finally {
+    setBmoState('idle');
+  }
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   HISTORY
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+const THREADS_KEY = 'bmo_threads';
+const ACTIVE_THREAD_KEY = 'bmo_active_thread';
+
+function makeThread(title='Nouvelle discussion', messages=[]) {
+  const now = new Date().toISOString();
+  return {
+    id: 'thread-' + Date.now() + '-' + Math.random().toString(16).slice(2),
+    title,
+    messages,
+    createdAt: now,
+    updatedAt: now
+  };
+}
+
+function loadThreads() {
+  let saved = JSON.parse(localStorage.getItem(THREADS_KEY) || 'null');
+  if (Array.isArray(saved) && saved.length > 0) return saved;
+
+  const oldHistory = JSON.parse(localStorage.getItem('bmo_history') || '[]');
+  if (oldHistory.length > 0) {
+    const migrated = makeThread('Ancienne discussion', oldHistory);
+    localStorage.setItem(THREADS_KEY, JSON.stringify([migrated]));
+    localStorage.setItem(ACTIVE_THREAD_KEY, migrated.id);
+    return [migrated];
+  }
+
+  const first = makeThread();
+  localStorage.setItem(THREADS_KEY, JSON.stringify([first]));
+  localStorage.setItem(ACTIVE_THREAD_KEY, first.id);
+  return [first];
+}
+
+let threads = loadThreads();
+let activeThreadId = localStorage.getItem(ACTIVE_THREAD_KEY) || threads[0].id;
+let chatHistory = getActiveThread().messages;
+let msgCount = chatHistory.length;
+
+function getActiveThread() {
+  let thread = threads.find(t => t.id === activeThreadId);
+  if (!thread) {
+    thread = threads[0] || makeThread();
+    if (!threads.length) threads.push(thread);
+    activeThreadId = thread.id;
+  }
+  return thread;
+}
+
+function saveThreads() {
+  localStorage.setItem(THREADS_KEY, JSON.stringify(threads));
+  localStorage.setItem(ACTIVE_THREAD_KEY, activeThreadId);
+  renderSidebar();
+}
+
+function threadPayload(thread=getActiveThread()) {
+  return {
+    id: thread.id,
+    title: thread.title,
+    messages: thread.messages
+  };
+}
+
+function isBlankThread(thread) {
+  return thread.messages.length === 0 && thread.title === 'Nouvelle discussion';
+}
+
+function normalizeServerThread(thread) {
+  return {
+    id: thread.id,
+    title: thread.title || 'Nouvelle discussion',
+    messages: (thread.messages || []).map(message => ({
+      role: message.role === 'assistant' ? 'bmo' : message.role,
+      text: message.text,
+      time: message.time || ''
+    })),
+    createdAt: thread.created_at || thread.createdAt || new Date().toISOString(),
+    updatedAt: thread.updated_at || thread.updatedAt || new Date().toISOString()
+  };
+}
+
+async function syncThreadToServer(thread=getActiveThread()) {
+  try {
+    await fetch(`${settings.apiUrl}/chat/threads/${encodeURIComponent(thread.id)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(threadPayload(thread))
+    });
+  } catch (error) {
+    // Local storage keeps the discussion if the backend is offline.
+  }
+}
+
+async function hydrateThreadsFromServer() {
+  try {
+    const response = await fetch(`${settings.apiUrl}/chat/threads`);
+    if (!response.ok) return;
+    const data = await response.json();
+    const remoteThreads = data.threads || [];
+    if (!remoteThreads.length) {
+      return;
+    }
+
+    const loaded = [];
+    for (const item of remoteThreads) {
+      const threadResponse = await fetch(`${settings.apiUrl}/chat/threads/${encodeURIComponent(item.id)}`);
+      if (!threadResponse.ok) continue;
+      loaded.push(normalizeServerThread(await threadResponse.json()));
+    }
+    if (!loaded.length) return;
+
+    threads = loaded.filter(thread => !isBlankThread(thread));
+    if (!threads.length) threads.push(makeThread());
+    if (!threads.find(t => t.id === activeThreadId)) activeThreadId = threads[0].id;
+    chatHistory = getActiveThread().messages;
+    saveThreads();
+    restoreHistory();
+  } catch (error) {
+    // Browser storage is the offline fallback.
+  }
+}
+
+function saveHistory() {
+  // Keep last 200 messages
+  if (chatHistory.length > 200) chatHistory = chatHistory.slice(-200);
+  const thread = getActiveThread();
+  thread.messages = chatHistory;
+  thread.updatedAt = new Date().toISOString();
+  saveThreads();
+  if (!isBlankThread(thread)) syncThreadToServer(thread);
+  msgCount = chatHistory.length;
+  document.getElementById('footerInfo').textContent = msgCount + ' MESSAGE' + (msgCount!==1?'S':'') + ' | ' + thread.title;
+}
+
+function titleFromMessage(text) {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  return clean.length > 34 ? clean.slice(0, 34) + '...' : clean || 'Nouvelle discussion';
+}
+
+function maybeNameThread(firstUserMessage) {
+  const thread = getActiveThread();
+  if (thread.title === 'Nouvelle discussion') {
+    thread.title = titleFromMessage(firstUserMessage);
+    saveThreads();
+  }
+}
+
+function renderWelcome(text='Dis bonjour a BMO ou appuie sur le micro') {
+  document.getElementById('chat').innerHTML = `
+    <div class="welcome">
+      INITIALISATION SYSTEME<br><br>
+      ${text}
+    </div>`;
+}
+
+function newDiscussion() {
+  threads = threads.filter(thread => !isBlankThread(thread));
+  const fresh = makeThread();
+  threads.unshift(fresh);
+  activeThreadId = fresh.id;
+  chatHistory = fresh.messages;
+  saveThreads();
+  currentBotBubble = null;
+  renderWelcome();
+  msgCount = 0;
+  document.getElementById('footerInfo').textContent = '0 MESSAGES | Nouvelle discussion';
+  renderSidebar();
+  closeHistory();
+}
+
+function openHistory() {
+  const app = document.querySelector('.app');
+  const collapsed = app.classList.contains('sidebar-collapsed');
+  app.classList.toggle('sidebar-collapsed', !collapsed);
+  localStorage.setItem('bmo_sidebar_collapsed', !collapsed ? 'true' : 'false');
+  renderSidebar();
+}
+
+function closeHistory() {
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+function clearHistory() {
+  deleteDiscussion(activeThreadId);
+}
+
+function deleteDiscussion(id) {
+  const thread = threads.find(t => t.id === id);
+  if (!thread) return;
+  if (!confirm(`Supprimer "${thread.title}" ?`)) return;
+
+  fetch(`${settings.apiUrl}/chat/threads/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(()=>{});
+  threads = threads.filter(t => t.id !== id);
+  if (threads.length === 0) threads.push(makeThread());
+
+  if (activeThreadId === id) activeThreadId = threads[0].id;
+  chatHistory = getActiveThread().messages;
+  saveHistory();
+  restoreHistory();
+  renderSidebar();
+}
+
+function loadDiscussion(id) {
+  activeThreadId = id;
+  chatHistory = getActiveThread().messages;
+  saveThreads();
+  restoreHistory();
+  closeHistory();
+}
+
+function renderSidebar() {
+  const list = document.getElementById('threadList');
+  const count = document.getElementById('threadCount');
+  if (!list || !count) return;
+
+  const query = (document.getElementById('threadSearch')?.value || '').trim().toLowerCase();
+  const visibleThreads = threads.filter(thread => !isBlankThread(thread));
+  const sorted = visibleThreads
+    .slice()
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .filter(thread => !query || thread.title.toLowerCase().includes(query));
+
+  list.innerHTML = '';
+  if (!sorted.length) {
+    list.innerHTML = '<div class="welcome">Aucune discussion</div>';
+  }
+
+  sorted.forEach(thread => {
+    const item = document.createElement('div');
+    item.className = 'thread-item' + (thread.id === activeThreadId ? ' active' : '');
+    const messageCount = thread.messages.length;
+    const date = new Date(thread.updatedAt).toLocaleString('fr-FR', {
+      day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'
+    });
+
+    item.innerHTML = `
+      <button class="thread-open" title="${thread.title}">
+        <span class="thread-name"></span>
+        <span class="thread-meta">${messageCount} messages - ${date}</span>
+      </button>
+      <button class="thread-delete" title="Supprimer">X</button>`;
+    item.querySelector('.thread-name').textContent = thread.title;
+    item.querySelector('.thread-open').onclick = () => loadDiscussion(thread.id);
+    item.querySelector('.thread-delete').onclick = (event) => {
+      event.stopPropagation();
+      deleteDiscussion(thread.id);
+    };
+    list.appendChild(item);
+  });
+
+  count.textContent = visibleThreads.length + ' DISCUSSION' + (visibleThreads.length!==1?'S':'');
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   WEBSOCKET
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+let socket;
+let currentBotBubble = null;
+let isConnected = false;
+let reconnectTimer = null;
+
+function connectWS() {
+  if (socket && socket.readyState === WebSocket.OPEN) socket.close();
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+
+  try { socket = new WebSocket(settings.wsUrl); } catch(e) { scheduleReconnect(); return; }
+
+  socket.onopen = () => {
+    isConnected = true;
+    document.getElementById('connDot').classList.add('on');
+    document.getElementById('connLabel').textContent = 'CONNECTE';
+  };
+  socket.onclose = () => {
+    isConnected = false;
+    document.getElementById('connDot').classList.remove('on');
+    document.getElementById('connLabel').textContent = 'DECONNECTE';
+    setBmoState('idle');
+    scheduleReconnect();
+  };
+  socket.onerror = () => {
+    document.getElementById('connLabel').textContent = 'ERREUR';
+  };
+  socket.onmessage = (event) => {
+    let data = JSON.parse(event.data);
+
+    if (data.type === 'token') {
+      // Start speaking animation as soon as first token arrives
+      setBmoState('speaking');
+      if (!currentBotBubble) {
+        currentBotBubble = appendMessage('bmo', '', true);
+      }
+      currentBotBubble.textContent += data.content;
+      scrollDown();
+    }
+
+    if (data.type === 'audio') {
+      // Backend audio: keep speaking state, play audio, stop when done
+      setBmoState('speaking');
+      const audio = new Audio('data:audio/wav;base64,' + data.audio);
+      audio.play().catch(()=>{});
+      audio.onended = () => setBmoState('idle');
+    }
+
+    if (data.type === 'done') {
+      if (currentBotBubble) {
+        currentBotBubble.classList.remove('typing');
+        const text = currentBotBubble.textContent;
+
+        // Save to history
+        chatHistory.push({ role:'bmo', text, time: getTime() });
+        saveHistory();
+
+        if (!data.audio && settings.autoSpeak) {
+          // Browser TTS: speakText sets speaking state + idle when done
+          speakText(text);
+        } else if (!data.audio) {
+          // No audio at all: stop speaking
+          setBmoState('idle');
+        }
+        // If data.audio exists, audio.onended will call setBmoState('idle')
+        currentBotBubble = null;
+      } else {
+        setBmoState('idle');
+      }
+      scrollDown();
+    }
+  };
+}
+
+function scheduleReconnect() {
+  reconnectTimer = setTimeout(connectWS, 3000);
+}
+
+connectWS();
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   TTS SPEAK
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+function speakText(text) {
+  speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang   = settings.sttLang;
+  utt.rate   = settings.ttsRate;
+  utt.volume = settings.ttsVolume;
+
+  if (settings.ttsVoice) {
+    const voices = speechSynthesis.getVoices();
+    const v = voices.find(v => v.name === settings.ttsVoice);
+    if (v) utt.voice = v;
+  }
+
+  utt.onstart = () => setBmoState('speaking');
+  utt.onend   = () => setBmoState('idle');
+  speechSynthesis.speak(utt);
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   BMO FACE
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+let blinkInterval = null;
+let eyeMoveTimeout = null;
+
+function setBmoState(state) {
+  const face   = document.getElementById('bmoFace');
+  const status = document.getElementById('bmoStatus');
+  face.className = 'bmo-face ' + state;
+  clearInterval(blinkInterval);
+  clearTimeout(eyeMoveTimeout);
+
+  const states = {
+    idle:      'EN ATTENTE...',
+    listening: "J'ECOUTE...",
+    thinking:  'JE REFLECHIS...',
+    speaking:  'JE PARLE...'
+  };
+  status.textContent = states[state] || 'EN ATTENTE...';
+
+  if (state === 'idle') {
+    blinkInterval = setInterval(doBlink, 3500 + Math.random()*2000);
+    scheduleEyeMove();
+  }
+}
+
+function doBlink() {
+  const eyes = document.querySelectorAll('.eye');
+  eyes.forEach(e => e.classList.add('blink'));
+  setTimeout(() => eyes.forEach(e => e.classList.remove('blink')), 140);
+}
+
+// Smooth pupil wander
+const eyeOffsets = [
+  [0,0], [4,0], [-4,0], [0,-3], [0,3], [3,-2], [-3,-2], [3,3], [-3,3]
+];
+let currentOffset = [0,0];
+
+function scheduleEyeMove() {
+  const delay = 1800 + Math.random()*3500;
+  eyeMoveTimeout = setTimeout(() => {
+    if (document.getElementById('bmoFace').className.includes('idle')) {
+      const target = eyeOffsets[Math.floor(Math.random()*eyeOffsets.length)];
+      moveEyes(target[0], target[1]);
+      scheduleEyeMove();
+    }
+  }, delay);
+}
+
+function moveEyes(dx, dy) {
+  currentOffset = [dx, dy];
+  const transform = `translate(calc(-50% + ${dx}px), calc(-40% + ${dy}px))`;
+  // Apply via CSS custom property trick using style injection
+  let style = document.getElementById('eye-style');
+  if (!style) { style = document.createElement('style'); style.id = 'eye-style'; document.head.appendChild(style); }
+  style.textContent = `.eye::before { transform: ${transform} !important; }`;
+}
+
+setBmoState('idle');
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   MESSAGES
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+function getTime() {
+  return new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+}
+
+function appendMessage(who, text, isTyping=false) {
+  const chat = document.getElementById('chat');
+  const welcome = chat.querySelector('.welcome');
+  if (welcome) welcome.remove();
+
+  const row = document.createElement('div');
+  row.className = 'msg-row ' + who;
+  const avatarLabel = who==='bmo' ? 'BMO' : '';
+  const bubbleClass = who==='bmo' ? 'bmo' : 'user';
+
+  row.innerHTML = `
+    <div class="msg-avatar ${who}" aria-label="${who==='bmo' ? 'BMO' : 'User'}">${avatarLabel}</div>
+    <div style="display:flex;flex-direction:column;gap:3px;${who==='user'?'align-items:flex-end':''}">
+      <div class="bubble ${bubbleClass}${isTyping?' typing':''}"></div>
+      <div class="msg-time">${getTime()}</div>
+    </div>`;
+
+  chat.appendChild(row);
+  scrollDown();
+  const bubble = row.querySelector('.bubble');
+  bubble.textContent = text;
+  return bubble;
+}
+
+function scrollDown() {
+  const chat = document.getElementById('chat');
+  chat.scrollTop = chat.scrollHeight;
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   SEND
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+function sendMsg() {
+  speechSynthesis.cancel();
+  const input   = document.getElementById('msg');
+  const message = input.value.trim();
+  if (!message) return;
+
+  appendMessage('user', message);
+  chatHistory.push({ role:'user', text:message, time:getTime() });
+  maybeNameThread(message);
+  saveHistory();
+  input.value = '';
+
+  if (!isConnected) {
+    const b = appendMessage('bmo', 'Connexion WebSocket perdue... Je reconnecte !', false);
+    chatHistory.push({ role:'bmo', text:'Connexion WebSocket perdue... Je reconnecte !', time:getTime() });
+    saveHistory();
+    return;
+  }
+
+  setBmoState('thinking');
+  socket.send(JSON.stringify({ message, session_id:activeThreadId }));
+}
+
+function quickSend(text) {
+  document.getElementById('msg').value = text;
+  sendMsg();
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   VOICE
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+let isListening = false;
+let recognition = null;
+
+function toggleVoice() { isListening ? stopVoice() : startVoice(); }
+
+function startVoice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('Utilise Chrome pour la reconnaissance vocale.'); return; }
+  if (isListening) return;
+
+  recognition = new SR();
+  recognition.lang = settings.sttLang;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  const micBtn = document.getElementById('micBtn');
+  const micIcon = `
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 14a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v4a4 4 0 0 0 4 4Z"></path>
+      <path d="M19 10a7 7 0 0 1-14 0"></path>
+      <path d="M12 17v4"></path>
+      <path d="M8 21h8"></path>
+    </svg>`;
+
+  recognition.onstart = () => {
+    isListening = true;
+    micBtn.classList.add('mic-active');
+    micBtn.textContent = 'X';
+    setBmoState('listening');
+  };
+  recognition.onresult = (e) => {
+    const text = e.results[0][0].transcript;
+    document.getElementById('msg').value = text;
+    stopVoice();
+    sendMsg();
+  };
+  recognition.onerror = stopVoice;
+  recognition.onend   = () => {
+    isListening = false;
+    micBtn.classList.remove('mic-active');
+    micBtn.innerHTML = micIcon;
+    if (document.getElementById('bmoFace').className.includes('listening')) setBmoState('idle');
+  };
+  recognition.start();
+}
+
+function stopVoice() {
+  if (recognition) { recognition.stop(); recognition = null; }
+}
+
+/* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
+   RESTORE HISTORY ON LOAD
+â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+function restoreHistory() {
+  const chat = document.getElementById('chat');
+  chat.innerHTML = '';
+  if (chatHistory.length === 0) {
+    renderWelcome();
+    saveHistory();
+    return;
+  }
+  // Show last 30 messages only
+  const toShow = chatHistory.slice(-30);
+  toShow.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'msg-row ' + item.role;
+    const avatarLabel = item.role==='bmo' ? 'BMO' : '';
+    const bubbleClass = item.role==='bmo' ? 'bmo' : 'user';
+    row.innerHTML = `
+      <div class="msg-avatar ${item.role}" aria-label="${item.role==='bmo' ? 'BMO' : 'User'}">${avatarLabel}</div>
+      <div style="display:flex;flex-direction:column;gap:3px;${item.role==='user'?'align-items:flex-end':''}">
+        <div class="bubble ${bubbleClass}">${item.text}</div>
+        <div class="msg-time">${item.time}</div>
+      </div>`;
+    chat.appendChild(row);
+  });
+  scrollDown();
+  msgCount = chatHistory.length;
+  document.getElementById('footerInfo').textContent = msgCount + ' MESSAGE' + (msgCount!==1?'S':'') + ' | ' + getActiveThread().title;
+  renderSidebar();
+}
+
+restoreHistory();
+loadSettingsUI();
+applySidebarState();
+renderSidebar();
+hydrateThreadsFromServer();
+startReminderWatcher();
+</script>
+</body>
+</html>
+

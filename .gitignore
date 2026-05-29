@@ -1,0 +1,24 @@
+.env
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+
+# Local data and private memory
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+data/reminders.json
+data/calendar_events.json
+data/contacts.json
+
+# Generated media / exports
+voice_*.mp3
+*.wav
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
