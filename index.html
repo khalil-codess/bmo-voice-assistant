@@ -671,6 +671,104 @@ option { background:#0d1b2a; }
   border-radius:8px; padding:9px 18px; cursor:pointer; transition:all .15s;
 }
 .primary-btn:hover { background:var(--bmo-green); box-shadow:0 0 14px rgba(126,200,160,.4); }
+.danger-btn {
+  font-family:'Press Start 2P',monospace;
+  font-size:7px;
+  letter-spacing:.06em;
+  background:rgba(232,69,69,.12);
+  border:1px solid rgba(232,69,69,.35);
+  color:#ff9b9b;
+  border-radius:8px;
+  padding:9px 18px;
+  cursor:pointer;
+}
+.danger-btn:hover { background:rgba(232,69,69,.22); border-color:rgba(232,69,69,.65); }
+.ghost-btn {
+  font-family:'Press Start 2P',monospace;
+  font-size:7px;
+  background:rgba(126,200,160,.08);
+  border:1px solid rgba(126,200,160,.25);
+  color:var(--bmo-green-light);
+  border-radius:8px;
+  padding:9px 14px;
+  cursor:pointer;
+}
+.ghost-btn:hover { border-color:rgba(126,200,160,.55); }
+.auth-screen {
+  position:fixed;
+  inset:0;
+  z-index:50;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  background:rgba(10,22,40,.96);
+}
+.auth-screen.hidden { display:none; }
+.auth-card {
+  width:min(420px, 100%);
+  background:rgba(8,19,35,.96);
+  border:2px solid var(--panel-border);
+  border-radius:16px;
+  padding:24px;
+  box-shadow:0 24px 70px rgba(0,0,0,.45), inset 0 0 30px rgba(126,200,160,.05);
+}
+.auth-title {
+  font-family:'Press Start 2P',monospace;
+  font-size:13px;
+  color:var(--bmo-green-light);
+  margin-bottom:8px;
+}
+.auth-subtitle {
+  color:rgba(126,200,160,.65);
+  font-size:19px;
+  margin-bottom:20px;
+}
+.auth-tabs {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin-bottom:16px;
+}
+.auth-tab {
+  font-family:'Press Start 2P',monospace;
+  font-size:7px;
+  border:1px solid rgba(126,200,160,.25);
+  background:rgba(126,200,160,.06);
+  color:var(--bmo-green-light);
+  border-radius:8px;
+  padding:10px;
+  cursor:pointer;
+}
+.auth-tab.active {
+  background:var(--bmo-green-dark);
+  color:white;
+}
+.auth-form { display:none; }
+.auth-form.active { display:block; }
+.auth-field {
+  width:100%;
+  background:rgba(126,200,160,.07);
+  border:1px solid rgba(126,200,160,.24);
+  border-radius:8px;
+  color:var(--text-main);
+  outline:none;
+  padding:12px;
+  font-family:'VT323',monospace;
+  font-size:20px;
+  margin-bottom:10px;
+}
+.auth-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:8px; }
+.auth-error { min-height:24px; color:#ff8a8a; font-size:18px; margin-top:12px; }
+.user-pill {
+  max-width:190px;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  color:rgba(126,200,160,.65);
+  font-family:'Press Start 2P',monospace;
+  font-size:6px;
+}
 
 /* â”€â”€ RESPONSIVE â”€â”€ */
 @media (max-width: 760px) {
@@ -688,6 +786,40 @@ option { background:#0d1b2a; }
 </style>
 </head>
 <body>
+
+<div class="auth-screen" id="authScreen">
+  <div class="auth-card">
+    <div class="auth-title">BMO ACCOUNT</div>
+    <div class="auth-subtitle">Login or create your personal BMO memory.</div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="loginTab" onclick="showAuthMode('login')">LOGIN</button>
+      <button class="auth-tab" id="registerTab" onclick="showAuthMode('register')">REGISTER</button>
+    </div>
+
+    <div class="auth-form active" id="loginForm">
+      <input class="auth-field" id="loginEmail" type="email" placeholder="Email" autocomplete="email">
+      <input class="auth-field" id="loginPassword" type="password" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter') loginUser()">
+      <div class="auth-actions">
+        <button class="primary-btn" onclick="loginUser()">LOGIN</button>
+      </div>
+    </div>
+
+    <div class="auth-form" id="registerForm">
+      <input class="auth-field" id="registerFullName" type="text" placeholder="Full name" autocomplete="name">
+      <input class="auth-field" id="registerEmail" type="email" placeholder="Email" autocomplete="email">
+      <input class="auth-field" id="registerPassword" type="password" placeholder="Password" autocomplete="new-password">
+      <input class="auth-field" id="registerConfirmPassword" type="password" placeholder="Confirm password" autocomplete="new-password">
+      <input class="auth-field" id="registerPhone" type="tel" placeholder="Phone number" autocomplete="tel">
+      <input class="auth-field" id="registerUsername" type="text" placeholder="Username" autocomplete="username" onkeydown="if(event.key==='Enter') registerUser()">
+      <div class="auth-actions">
+        <button class="ghost-btn" onclick="showAuthMode('login')">BACK</button>
+        <button class="primary-btn" onclick="registerUser()">REGISTER</button>
+      </div>
+    </div>
+
+    <div class="auth-error" id="authError"></div>
+  </div>
+</div>
 
 <div class="app">
 
@@ -753,6 +885,7 @@ option { background:#0d1b2a; }
         </div>
       </div>
       <div class="header-actions">
+        <div class="user-pill" id="userPill"></div>
         <div class="conn-pill">
           <div class="conn-dot" id="connDot"></div>
           <span id="connLabel">DECONNECTE</span>
@@ -859,6 +992,7 @@ option { background:#0d1b2a; }
 
     </div>
     <div class="modal-footer">
+      <button class="danger-btn" onclick="logoutUser()">LOG OUT</button>
       <button class="primary-btn" onclick="saveSettings()">SAUVEGARDER</button>
     </div>
   </div>
@@ -906,8 +1040,131 @@ let settings = JSON.parse(localStorage.getItem('bmo_settings') || 'null') || {
   apiUrl: 'http://localhost:8001'
 };
 
-if (settings.wsUrl === 'ws://localhost:8000/chat/ws') settings.wsUrl = 'ws://localhost:8001/chat/ws';
-if (!settings.apiUrl || settings.apiUrl === 'http://localhost:8000') settings.apiUrl = 'http://localhost:8001';
+if (settings.wsUrl === 'ws://localhost:8001/chat/ws') settings.wsUrl = 'ws://localhost:8001/chat/ws';
+if (!settings.apiUrl || settings.apiUrl === 'http://localhost:8001') settings.apiUrl = 'http://localhost:8001';
+
+let authToken = localStorage.getItem('bmo_auth_token') || '';
+let authUser = JSON.parse(localStorage.getItem('bmo_auth_user') || 'null');
+let appStarted = false;
+
+function authHeaders(extra={}) {
+  return authToken ? { ...extra, Authorization: 'Bearer ' + authToken } : extra;
+}
+
+function showAuthError(message) {
+  document.getElementById('authError').textContent = message || '';
+}
+
+function showAuthMode(mode) {
+  const isRegister = mode === 'register';
+  document.getElementById('loginForm').classList.toggle('active', !isRegister);
+  document.getElementById('registerForm').classList.toggle('active', isRegister);
+  document.getElementById('loginTab').classList.toggle('active', !isRegister);
+  document.getElementById('registerTab').classList.toggle('active', isRegister);
+  showAuthError('');
+}
+
+async function postAuth(path, payload) {
+  showAuthError('');
+  try {
+    const response = await fetch(`${settings.apiUrl}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      showAuthError(data.detail || 'Login failed.');
+      return;
+    }
+    authToken = data.token;
+    authUser = data.user;
+    localStorage.setItem('bmo_auth_token', authToken);
+    localStorage.setItem('bmo_auth_user', JSON.stringify(authUser));
+    startAppAfterLogin();
+  } catch (error) {
+    showAuthError('Backend not reachable. Start FastAPI first.');
+  }
+}
+
+function loginUser() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!email || !password) {
+    showAuthError('Enter email and password.');
+    return;
+  }
+  postAuth('/auth/login', { email, password });
+}
+
+function registerUser() {
+  const full_name = document.getElementById('registerFullName').value.trim();
+  const email = document.getElementById('registerEmail').value.trim();
+  const password = document.getElementById('registerPassword').value;
+  const confirm_password = document.getElementById('registerConfirmPassword').value;
+  const phone_number = document.getElementById('registerPhone').value.trim();
+  const username = document.getElementById('registerUsername').value.trim();
+
+  if (!full_name || !email || !password || !confirm_password || !phone_number || !username) {
+    showAuthError('Fill all register fields.');
+    return;
+  }
+  if (password !== confirm_password) {
+    showAuthError('Passwords do not match.');
+    return;
+  }
+  postAuth('/auth/register', { full_name, email, password, confirm_password, phone_number, username });
+}
+
+function logoutUser() {
+  authToken = '';
+  authUser = null;
+  localStorage.removeItem('bmo_auth_token');
+  localStorage.removeItem('bmo_auth_user');
+  if (socket) socket.close();
+  closeSettings();
+  document.getElementById('authScreen').classList.remove('hidden');
+  document.querySelector('.app').style.display = 'none';
+  showAuthError('');
+}
+
+async function checkAuth() {
+  document.querySelector('.app').style.display = 'none';
+  if (!authToken) return;
+  try {
+    const response = await fetch(`${settings.apiUrl}/auth/me`, { headers: authHeaders() });
+    if (!response.ok) throw new Error('expired');
+    const data = await response.json();
+    authUser = data.user;
+    localStorage.setItem('bmo_auth_user', JSON.stringify(authUser));
+    startAppAfterLogin();
+  } catch (error) {
+    logoutUser();
+  }
+}
+
+function startAppAfterLogin() {
+  document.getElementById('authScreen').classList.add('hidden');
+  document.querySelector('.app').style.display = '';
+  document.getElementById('userPill').textContent = authUser?.username || authUser?.email || '';
+  threads = loadThreads();
+  activeThreadId = localStorage.getItem(activeThreadKey()) || threads[0].id;
+  chatHistory = getActiveThread().messages;
+  if (appStarted) {
+    restoreHistory();
+    hydrateThreadsFromServer();
+    connectWS();
+    return;
+  }
+  appStarted = true;
+  restoreHistory();
+  loadSettingsUI();
+  applySidebarState();
+  renderSidebar();
+  hydrateThreadsFromServer();
+  connectWS();
+  startReminderWatcher();
+}
 
 function loadSettingsUI() {
   document.getElementById('sttLang').value    = settings.sttLang;
@@ -1063,6 +1320,18 @@ async function sendEmailFromModal() {
 const THREADS_KEY = 'bmo_threads';
 const ACTIVE_THREAD_KEY = 'bmo_active_thread';
 
+function userStorageSuffix() {
+  return authUser?.id || 'guest';
+}
+
+function threadsKey() {
+  return `${THREADS_KEY}_${userStorageSuffix()}`;
+}
+
+function activeThreadKey() {
+  return `${ACTIVE_THREAD_KEY}_${userStorageSuffix()}`;
+}
+
 function makeThread(title='Nouvelle discussion', messages=[]) {
   const now = new Date().toISOString();
   return {
@@ -1075,25 +1344,27 @@ function makeThread(title='Nouvelle discussion', messages=[]) {
 }
 
 function loadThreads() {
-  let saved = JSON.parse(localStorage.getItem(THREADS_KEY) || 'null');
+  let saved = JSON.parse(localStorage.getItem(threadsKey()) || 'null');
   if (Array.isArray(saved) && saved.length > 0) return saved;
 
-  const oldHistory = JSON.parse(localStorage.getItem('bmo_history') || '[]');
+  const oldHistory = userStorageSuffix() === 'guest'
+    ? JSON.parse(localStorage.getItem('bmo_history') || '[]')
+    : [];
   if (oldHistory.length > 0) {
     const migrated = makeThread('Ancienne discussion', oldHistory);
-    localStorage.setItem(THREADS_KEY, JSON.stringify([migrated]));
-    localStorage.setItem(ACTIVE_THREAD_KEY, migrated.id);
+    localStorage.setItem(threadsKey(), JSON.stringify([migrated]));
+    localStorage.setItem(activeThreadKey(), migrated.id);
     return [migrated];
   }
 
   const first = makeThread();
-  localStorage.setItem(THREADS_KEY, JSON.stringify([first]));
-  localStorage.setItem(ACTIVE_THREAD_KEY, first.id);
+  localStorage.setItem(threadsKey(), JSON.stringify([first]));
+  localStorage.setItem(activeThreadKey(), first.id);
   return [first];
 }
 
 let threads = loadThreads();
-let activeThreadId = localStorage.getItem(ACTIVE_THREAD_KEY) || threads[0].id;
+let activeThreadId = localStorage.getItem(activeThreadKey()) || threads[0].id;
 let chatHistory = getActiveThread().messages;
 let msgCount = chatHistory.length;
 
@@ -1108,8 +1379,8 @@ function getActiveThread() {
 }
 
 function saveThreads() {
-  localStorage.setItem(THREADS_KEY, JSON.stringify(threads));
-  localStorage.setItem(ACTIVE_THREAD_KEY, activeThreadId);
+  localStorage.setItem(threadsKey(), JSON.stringify(threads));
+  localStorage.setItem(activeThreadKey(), activeThreadId);
   renderSidebar();
 }
 
@@ -1140,10 +1411,11 @@ function normalizeServerThread(thread) {
 }
 
 async function syncThreadToServer(thread=getActiveThread()) {
+  if (!authToken) return;
   try {
     await fetch(`${settings.apiUrl}/chat/threads/${encodeURIComponent(thread.id)}`, {
       method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(threadPayload(thread))
     });
   } catch (error) {
@@ -1152,8 +1424,9 @@ async function syncThreadToServer(thread=getActiveThread()) {
 }
 
 async function hydrateThreadsFromServer() {
+  if (!authToken) return;
   try {
-    const response = await fetch(`${settings.apiUrl}/chat/threads`);
+    const response = await fetch(`${settings.apiUrl}/chat/threads`, { headers: authHeaders() });
     if (!response.ok) return;
     const data = await response.json();
     const remoteThreads = data.threads || [];
@@ -1163,7 +1436,7 @@ async function hydrateThreadsFromServer() {
 
     const loaded = [];
     for (const item of remoteThreads) {
-      const threadResponse = await fetch(`${settings.apiUrl}/chat/threads/${encodeURIComponent(item.id)}`);
+      const threadResponse = await fetch(`${settings.apiUrl}/chat/threads/${encodeURIComponent(item.id)}`, { headers: authHeaders() });
       if (!threadResponse.ok) continue;
       loaded.push(normalizeServerThread(await threadResponse.json()));
     }
@@ -1249,7 +1522,10 @@ function deleteDiscussion(id) {
   if (!thread) return;
   if (!confirm(`Supprimer "${thread.title}" ?`)) return;
 
-  fetch(`${settings.apiUrl}/chat/threads/${encodeURIComponent(id)}`, { method: 'DELETE' }).catch(()=>{});
+  fetch(`${settings.apiUrl}/chat/threads/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: authHeaders()
+  }).catch(()=>{});
   threads = threads.filter(t => t.id !== id);
   if (threads.length === 0) threads.push(makeThread());
 
@@ -1320,6 +1596,7 @@ let isConnected = false;
 let reconnectTimer = null;
 
 function connectWS() {
+  if (!authToken) return;
   if (socket && socket.readyState === WebSocket.OPEN) socket.close();
   if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
 
@@ -1388,10 +1665,9 @@ function connectWS() {
 }
 
 function scheduleReconnect() {
+  if (!authToken) return;
   reconnectTimer = setTimeout(connectWS, 3000);
 }
-
-connectWS();
 
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    TTS SPEAK
@@ -1534,7 +1810,7 @@ function sendMsg() {
   }
 
   setBmoState('thinking');
-  socket.send(JSON.stringify({ message, session_id:activeThreadId }));
+  socket.send(JSON.stringify({ message, session_id:activeThreadId, auth_token:authToken }));
 }
 
 function quickSend(text) {
@@ -1627,12 +1903,7 @@ function restoreHistory() {
   renderSidebar();
 }
 
-restoreHistory();
-loadSettingsUI();
-applySidebarState();
-renderSidebar();
-hydrateThreadsFromServer();
-startReminderWatcher();
+checkAuth();
 </script>
 </body>
 </html>

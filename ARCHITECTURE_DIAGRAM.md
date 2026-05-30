@@ -44,10 +44,11 @@ flowchart LR
         ContactsFeature["Contact Book<br/>services/contacts.py"]:::feature
         KnowledgeFeature["Local Knowledge<br/>services/knowledge.py"]:::feature
         ChatStore["Chat Store<br/>services/chat_store.py"]:::feature
+        ProfileStore["User Profile Store<br/>services/profile_store.py"]:::feature
     end
 
     subgraph Storage["Local Storage"]
-        MemoryDb["PostgreSQL Database<br/>chat_threads + chat_messages"]:::storage
+        MemoryDb["PostgreSQL Database<br/>chat_threads, chat_messages,<br/>user_profiles"]:::storage
         CalendarFile["data/calendar_events.json"]:::storage
         ReminderFile["data/reminders.json"]:::storage
         ContactsFile["data/contacts.json"]:::storage
@@ -78,6 +79,7 @@ flowchart LR
     Chat --> WS
     Chat --> LLM
     Chat --> ChatStore
+    Chat --> ProfileStore
 
     Voice --> STT
     Voice --> LLM
@@ -100,6 +102,7 @@ flowchart LR
     WeatherRoute --> WeatherFeature
 
     ChatStore --> MemoryDb
+    ProfileStore --> MemoryDb
     CalendarFeature --> CalendarFile
     ReminderFeature --> ReminderFile
     ContactsFeature --> ContactsFile
@@ -175,7 +178,7 @@ sequenceDiagram
 
 | File | Role |
 |---|---|
-| `DATABASE_URL` PostgreSQL database | Saved discussions and messages |
+| `DATABASE_URL` PostgreSQL database | Saved discussions, messages, and user profile |
 | `data/reminders.json` | Local reminder/alarm storage |
 | `data/calendar_events.json` | Local calendar event storage |
 | `data/contacts.json` | Contact names and email addresses |

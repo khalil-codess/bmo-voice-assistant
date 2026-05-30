@@ -60,7 +60,7 @@ async def _handle_email_draft(session_id: str, user_message: str) -> str:
     pending_email_drafts.pop(session_id, None)
     return result
 
-async def chat_stream(session_id: str, user_message: str) -> AsyncGenerator[str, None]:
+async def chat_stream(session_id: str, user_message: str, profile_id: str = "default") -> AsyncGenerator[str, None]:
     history = get_history(session_id)
     history.append({"role": "user", "content": user_message})
 
@@ -71,7 +71,7 @@ async def chat_stream(session_id: str, user_message: str) -> AsyncGenerator[str,
         yield response
         return
 
-    tool_result = await tools.run_tool_for_message(user_message)
+    tool_result = await tools.run_tool_for_message(user_message, profile_id)
     if tool_result.handled:
         history.append({"role": "assistant", "content": tool_result.content})
         yield tool_result.content
@@ -80,8 +80,8 @@ async def chat_stream(session_id: str, user_message: str) -> AsyncGenerator[str,
     messages = [
         {"role": "system", "content": settings.BMO_PERSONA},
         {"role": "system", "content": _language_instruction(user_message)},
-        *history[-20:]
     ]
+    messages.extend(history[-20:])
 
     full_response = ""
 
@@ -101,8 +101,8 @@ async def chat_stream(session_id: str, user_message: str) -> AsyncGenerator[str,
 
     history.append({"role": "assistant", "content": full_response})
 
-async def chat_once(session_id: str, user_message: str) -> str:
+async def chat_once(session_id: str, user_message: str, profile_id: str = "default") -> str:
     full = ""
-    async for token in chat_stream(session_id, user_message):
+    async for token in chat_stream(session_id, user_message, profile_id):
         full += token
     return full

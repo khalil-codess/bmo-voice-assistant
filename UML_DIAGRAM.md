@@ -22,6 +22,12 @@ classDiagram
         +delete_chat_thread()
     }
 
+    class ProfileRouter {
+        +get_profile()
+        +update_profile()
+        +delete_profile()
+    }
+
     class VoiceRouter {
         +voice_websocket()
         +transcribe_audio()
@@ -95,6 +101,14 @@ classDiagram
         +export_path()
     }
 
+    class ProfileStore {
+        +init_db()
+        +get_profile()
+        +create_or_update_profile()
+        +delete_profile()
+        +format_profile_for_prompt()
+    }
+
     class STTService {
         +get_model()
         +transcribe_audio()
@@ -139,6 +153,7 @@ classDiagram
     FastAPIApp --> ChatRouter
     FastAPIApp --> VoiceRouter
     FastAPIApp --> EmailRouter
+    FastAPIApp --> ProfileRouter
     FastAPIApp --> CalendarRouter
     FastAPIApp --> ReminderRouter
     FastAPIApp --> WeatherRouter
@@ -154,11 +169,13 @@ classDiagram
     VoiceRouter --> TTSService
 
     EmailRouter --> ToolService
+    ProfileRouter --> ProfileStore
     CalendarRouter --> CalendarService
     ReminderRouter --> ReminderService
     WeatherRouter --> WeatherService
 
     LLMService --> ToolService
+    LLMService --> ProfileStore
     LLMService --> Settings
     ToolService --> CalendarService
     ToolService --> ReminderService
@@ -168,6 +185,7 @@ classDiagram
     ToolService --> Settings
 
     ChatStore --> Settings
+    ProfileStore --> Settings
     CalendarService --> Settings
     ReminderService --> Settings
     WeatherService --> Settings
@@ -201,6 +219,35 @@ sequenceDiagram
     DB-->>Store: thread + messages
     Store-->>Chat: thread data
     Chat-->>UI: restore messages
+```
+
+## User Profile Sequence
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Chat as Chat Router
+    participant Tools as Tool Dispatcher
+    participant Profile as Profile Store
+    participant DB as PostgreSQL user_profiles
+    participant LLM as LLM Service
+
+    User->>Chat: my name is Aziz
+    Chat->>LLM: chat_once/session stream
+    LLM->>Tools: detect profile update
+    Tools->>Profile: create_or_update_profile()
+    Profile->>DB: save name/city/language
+    DB-->>Profile: saved
+    Profile-->>Tools: profile data
+    Tools-->>LLM: saved confirmation
+    LLM-->>Chat: response
+
+    User->>Chat: normal question
+    Chat->>LLM: chat_once/session stream
+    LLM->>Profile: format_profile_for_prompt()
+    Profile->>DB: read profile
+    DB-->>Profile: profile facts
+    Profile-->>LLM: profile context
 ```
 
 ## Voice Assistant Sequence

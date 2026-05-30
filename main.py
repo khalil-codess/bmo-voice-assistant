@@ -4,8 +4,8 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 
-from routers import calendar, chat, email, reminders, voice, weather
-from services import chat_store
+from routers import auth, calendar, chat, email, reminders, voice, weather
+from services import auth_store, chat_store
 
 app = FastAPI(title="BMO Backend", version="1.0.0")
 
@@ -18,6 +18,7 @@ app.add_middleware(
 )
 
 app.include_router(chat.router)
+app.include_router(auth.router)
 app.include_router(calendar.router)
 app.include_router(email.router)
 app.include_router(reminders.router)
@@ -29,8 +30,9 @@ app.include_router(weather.router)
 async def startup():
     try:
         chat_store.init_db()
+        auth_store.init_db()
     except Exception as exc:
-        print(f"[WARN] PostgreSQL chat storage is not available: {exc}")
+        print(f"[WARN] PostgreSQL storage is not available: {exc}")
 
 
 @app.get("/")

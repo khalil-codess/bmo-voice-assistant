@@ -42,12 +42,15 @@ def init_db() -> None:
                 """
                 CREATE TABLE IF NOT EXISTS chat_threads (
                     id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL DEFAULT 'default',
                     title TEXT NOT NULL,
                     created_at TEXT NOT NULL,
                     updated_at TEXT NOT NULL
                 )
                 """
             )
+            cur.execute("ALTER TABLE chat_threads ADD COLUMN IF NOT EXISTS user_id TEXT NOT NULL DEFAULT 'default'")
+            cur.execute("CREATE INDEX IF NOT EXISTS idx_chat_threads_user ON chat_threads(user_id, updated_at)")
             cur.execute(
                 """
                 CREATE TABLE IF NOT EXISTS chat_messages (
@@ -66,27 +69,29 @@ def init_db() -> None:
         conn.commit()
 
 
-def list_threads() -> list[dict[str, Any]]:
+def list_threads(user_id: str = "default") -> list[dict[str, Any]]:
     init_db()
     with _LOCK, _connect() as conn:
         with conn.cursor() as cur:
             cur.execute(
                 """
-                SELECT t.id, t.title, t.created_at, t.updated_at, COUNT(m.id) AS message_count
+                SELECT t.id, t.user_id, t.title, t.created_at, t.updated_at, COUNT(m.id) AS message_count
                 FROM chat_threads t
                 LEFT JOIN chat_messages m ON m.thread_id = t.id
-                GROUP BY t.id, t.title, t.created_at, t.updated_at
+                WHERE t.user_id = %s
+                GROUP BY t.id, t.user_id, t.title, t.created_at, t.updated_at
                 ORDER BY t.updated_at DESC
-                """
+                """,
+                (user_id,),
             )
             return list(cur.fetchall())
 
 
-def get_thread(thread_id: str) -> dict[str, Any] | None:
+def get_thread(thread_id: str, user_id: str = "default") -> dict[str, Any] | None:
     init_db()
     with _LOCK, _connect() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT * FROM chat_threads WHERE id = %s", (thread_id,))
+            cur.execute("SELECT * FROM chat_threads WHERE id = %s AND user_id = %s", (thread_id, user_id))
             thread = cur.fetchone()
             if not thread:
                 return None
@@ -105,6 +110,7 @@ def upsert_thread(
     thread_id: str,
     title: str = "Nouvelle discussion",
     messages: list[dict[str, Any]] | None = None,
+    user_id: str = "default",
 ) -> dict[str, Any]:
     init_db()
     now = _now()
@@ -112,17 +118,19 @@ def upsert_thread(
 
     with _LOCK, _connect() as conn:
         with conn.cursor() as cur:
-            cur.execute("SELECT created_at FROM chat_threads WHERE id = %s", (thread_id,))
+            cur.execute("SELECT created_at, user_id FROM chat_threads WHERE id = %s", (thread_id,))
             existing = cur.fetchone()
+            if existing and existing["user_id"] != user_id:
+                raise PermissionError("This discussion belongs to another user.")
             created_at = existing["created_at"] if existing else now
             cur.execute(
                 """
-                INSERT INTO chat_threads (id, title, created_at, updated_at)
-                VALUES (%s, %s, %s, %s)
+                INSERT INTO chat_threads (id, user_id, title, created_at, updated_at)
+                VALUES (%s, %s, %s, %s, %s)
                 ON CONFLICT(id) DO UPDATE
-                SET title = EXCLUDED.title, updated_at = EXCLUDED.updated_at
+                SET user_id = EXCLUDED.user_id, title = EXCLUDED.title, updated_at = EXCLUDED.updated_at
                 """,
-                (thread_id, safe_title, created_at, now),
+                (thread_id, user_id, safe_title, created_at, now),
             )
 
             if messages is not None:
@@ -147,14 +155,14 @@ def upsert_thread(
                     )
         conn.commit()
 
-    return get_thread(thread_id) or {"id": thread_id, "title": safe_title, "messages": []}
+    return get_thread(thread_id, user_id) or {"id": thread_id, "user_id": user_id, "title": safe_title, "messages": []}
 
 
-def delete_thread(thread_id: str) -> bool:
+def delete_thread(thread_id: str, user_id: str = "default") -> bool:
     init_db()
     with _LOCK, _connect() as conn:
         with conn.cursor() as cur:
-            cur.execute("DELETE FROM chat_threads WHERE id = %s", (thread_id,))
+            cur.execute("DELETE FROM chat_threads WHERE id = %s AND user_id = %s", (thread_id, user_id))
             deleted = cur.rowcount > 0
         conn.commit()
     return deleted

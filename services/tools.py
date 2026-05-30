@@ -121,7 +121,6 @@ WEATHER_PATTERNS = (
     "parapluie",
 )
 
-
 def detect_tool_request(message: str) -> Optional[str]:
     normalized = message.lower()
     if knowledge.lookup_local_fact(message).matched:
@@ -155,7 +154,7 @@ def detect_tool_request(message: str) -> Optional[str]:
     return None
 
 
-async def run_tool_for_message(message: str) -> ToolResult:
+async def run_tool_for_message(message: str, profile_id: str = "default") -> ToolResult:
     tool_name = detect_tool_request(message)
     if tool_name == "knowledge":
         return ToolResult(True, knowledge.lookup_local_fact(message).content)
@@ -193,6 +192,33 @@ async def run_tool_for_message(message: str) -> ToolResult:
     if tool_name == "weather":
         return ToolResult(True, await weather.weather_summary(message))
     return ToolResult(False)
+
+
+def parse_profile_request(message: str) -> dict:
+    patterns = (
+        ("name", r"\bmy name is\s+(.+)$"),
+        ("name", r"\bcall me\s+(.+)$"),
+        ("name", r"\bmon nom est\s+(.+)$"),
+        ("name", r"\bje m['’]?appelle\s+(.+)$"),
+        ("city", r"\bi live in\s+(.+)$"),
+        ("city", r"\bmy city is\s+(.+)$"),
+        ("city", r"\bj['’]?habite\s+(?:a|à|en)?\s*(.+)$"),
+        ("city", r"\bma ville est\s+(.+)$"),
+        ("preferred_language", r"\bmy preferred language is\s+(.+)$"),
+        ("preferred_language", r"\bma langue preferee est\s+(.+)$"),
+        ("preferred_language", r"\bma langue préférée est\s+(.+)$"),
+        ("default_weather_city", r"\bmy default weather city is\s+(.+)$"),
+    )
+    result = {}
+    for key, pattern in patterns:
+        match = re.search(pattern, message, re.IGNORECASE)
+        if match:
+            result[key] = _clean_profile_value(match.group(1))
+    return result
+
+
+def _clean_profile_value(value: str) -> str:
+    return " ".join(value.strip(" .?!").split())[:160]
 
 
 async def check_recent_email(limit: int = 5) -> str:
