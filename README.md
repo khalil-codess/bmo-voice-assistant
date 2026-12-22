@@ -16,9 +16,6 @@ Groq or locally if you would rather keep the audio on your own machine, and
 spoken back with Edge TTS. Everyone gets their own account, and conversations
 are stored in PostgreSQL, so BMO remembers what was said between sessions.
 
-A joint project with [Mohamed Aziz Ben Rejeb](https://github.com/Rejeb1);
-original repository [Rejeb1/BMO](https://github.com/Rejeb1/BMO).
-
 ## What is included
 
 - Text chat over HTTP and WebSocket
