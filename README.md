@@ -1,11 +1,23 @@
 # BMO Backend
 
-FastAPI backend for the BMO voice assistant.
+A bilingual voice assistant you can talk to in English or French. Speak or
+type, and BMO replies in whichever language you used, then acts on what you
+asked: setting a reminder, adding an event to the calendar, checking the
+weather, or reading and sending your email.
 
-A joint project with [Mohamed Aziz Ben Rejeb](https://github.com/Rejeb1).
-The original repository is [Rejeb1/BMO](https://github.com/Rejeb1/BMO); this
-one carries the same history plus later work on security, portability and the
-speech-to-text backend.
+There are two ways to reach it. The backend serves a web interface with a chat
+window and a microphone button, so it works from any browser on the network.
+It also accepts a Raspberry Pi client over a WebSocket, which turns the same
+backend into a standalone speaking device: the Pi listens for "hey bmo",
+records what you say, and plays the answer back through its speaker.
+
+Replies come from an LLM on Groq. Speech is transcribed by Whisper, either on
+Groq or locally if you would rather keep the audio on your own machine, and
+spoken back with Edge TTS. Everyone gets their own account, and conversations
+are stored in PostgreSQL, so BMO remembers what was said between sessions.
+
+A joint project with [Mohamed Aziz Ben Rejeb](https://github.com/Rejeb1);
+original repository [Rejeb1/BMO](https://github.com/Rejeb1/BMO).
 
 ## What is included
 
