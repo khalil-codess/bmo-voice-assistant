@@ -5,6 +5,7 @@ import json
 import os
 import subprocess
 import tempfile
+from urllib.parse import urlsplit, urlunsplit
 
 import edge_tts
 import httpx
@@ -150,31 +151,97 @@ async def run_client(
     reminder_task.cancel()
 
 
+DEFAULT_HOST = "127.0.0.1"
+DEFAULT_PORT = "8001"
+
+
+def base_url(host: str) -> str:
+    """Turn --host into an http(s) base URL.
+
+    Accepts whatever shape the host is in hand: "192.168.1.40",
+    "192.168.1.40:8001", "http://192.168.1.40:8001" or
+    "https://bmo.example.com". The scheme defaults to http and the port to
+    the one the backend documents, so on the Pi "--host 192.168.1.40" is
+    enough.
+    """
+    host = (host or "").strip()
+    if not host:
+        host = DEFAULT_HOST
+
+    # Don't strip slashes before this check: "http://" would become "http:",
+    # which then looks like a bare hostname and parses as the host "http".
+    if "://" not in host:
+        host = "http://" + host
+
+    parsed = urlsplit(host)
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError(f"--host must be http or https, not {parsed.scheme!r}")
+    if not parsed.hostname:
+        raise ValueError(f"--host has no hostname: {host!r}")
+    if parsed.path.rstrip("/"):
+        raise ValueError(f"--host must not carry a path: {parsed.path!r}")
+
+    netloc = parsed.netloc
+    if parsed.port is None and parsed.scheme == "http":
+        # Plain http on port 80 is not where the backend runs, so fill in the
+        # documented port. https with no port is left alone: that is a name
+        # behind a reverse proxy on 443, and :8001 would break it.
+        netloc = f"{netloc}:{DEFAULT_PORT}"
+    return urlunsplit((parsed.scheme, netloc, "", "", ""))
+
+
+def ws_url(base: str, path: str) -> str:
+    """http -> ws, https -> wss, so the socket follows the base over TLS."""
+    return base.replace("http", "ws", 1) + path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="BMO Raspberry Pi voice client")
-    parser.add_argument("--url", default="ws://127.0.0.1:8001/voice/ws")
+    parser.add_argument(
+        "--host",
+        default=f"{DEFAULT_HOST}:{DEFAULT_PORT}",
+        help=(
+            "Backend address, e.g. 192.168.1.40, 192.168.1.40:8001 or "
+            f"https://bmo.example.com. Port defaults to {DEFAULT_PORT}. The "
+            "three URL options below are derived from this unless given."
+        ),
+    )
+    # Each defaults to None so --host can supply it. Passing one explicitly
+    # still wins, which keeps older command lines working unchanged.
+    parser.add_argument("--url", default=None, help="Voice WebSocket URL (overrides --host).")
+    parser.add_argument("--reminder-url", default=None, help="Due-reminders URL (overrides --host).")
+    parser.add_argument("--transcribe-url", default=None, help="Transcribe URL (overrides --host).")
     parser.add_argument("--seconds", type=float, default=5)
     parser.add_argument("--samplerate", type=int, default=16000)
     parser.add_argument("--player", default="mpg123")
-    parser.add_argument("--reminder-url", default="http://127.0.0.1:8001/reminders/due")
     parser.add_argument("--reminder-interval", type=int, default=30)
     parser.add_argument("--wake-word", action="store_true")
     parser.add_argument("--wake-phrase", default="hey bmo")
     parser.add_argument("--wake-seconds", type=float, default=2.5)
-    parser.add_argument("--transcribe-url", default="http://127.0.0.1:8001/voice/transcribe")
     args = parser.parse_args()
+
+    try:
+        base = base_url(args.host)
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    url = args.url or ws_url(base, "/voice/ws")
+    reminder_url = args.reminder_url or base + "/reminders/due"
+    transcribe_url = args.transcribe_url or base + "/voice/transcribe"
+
+    print(f"BMO backend: {base}")
 
     asyncio.run(
         run_client(
-            args.url,
+            url,
             args.seconds,
             args.samplerate,
             args.player,
-            args.reminder_url,
+            reminder_url,
             args.reminder_interval,
             args.wake_word,
             args.wake_phrase,
-            args.transcribe_url,
+            transcribe_url,
             args.wake_seconds,
         )
     )

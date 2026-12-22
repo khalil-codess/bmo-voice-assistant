@@ -982,12 +982,12 @@ option { background:#0d1b2a; }
 
       <div class="setting-group">
         <span class="setting-label">SERVEUR WEBSOCKET</span>
-        <input class="setting-select" id="wsUrl" type="text" value="ws://localhost:8001/chat/ws" style="border-radius:8px;padding:8px 12px;">
+        <input class="setting-select" id="wsUrl" type="text" placeholder="auto (same host as this page)" style="border-radius:8px;padding:8px 12px;">
       </div>
 
       <div class="setting-group">
         <span class="setting-label">SERVEUR API HTTP</span>
-        <input class="setting-select" id="apiUrl" type="text" value="http://localhost:8001" style="border-radius:8px;padding:8px 12px;">
+        <input class="setting-select" id="apiUrl" type="text" placeholder="auto (same host as this page)" style="border-radius:8px;padding:8px 12px;">
       </div>
 
     </div>
@@ -1029,6 +1029,29 @@ option { background:#0d1b2a; }
 /* â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•
    SETTINGS STATE
 â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â•â• */
+/* The backend serves this page, so the page's own origin is the backend's
+   address. Deriving the defaults from it means opening
+   http://192.168.1.40:8001 on a phone talks to that machine, rather than to
+   the phone's own localhost -- which is what a hardcoded host did, and the
+   reason the app only ever worked on the one computer running it.
+
+   Opened straight from disk as a file:// URL there is no origin to use, so
+   fall back to the port the backend documents. */
+const DEFAULT_BACKEND_PORT = '8001';
+
+function defaultApiUrl() {
+  const loc = window.location;
+  if (loc.protocol === 'http:' || loc.protocol === 'https:') {
+    return loc.origin;
+  }
+  return `http://localhost:${DEFAULT_BACKEND_PORT}`;
+}
+
+function defaultWsUrl() {
+  // http -> ws, https -> wss, so the socket follows the page over TLS.
+  return defaultApiUrl().replace(/^http/, 'ws') + '/chat/ws';
+}
+
 let settings = JSON.parse(localStorage.getItem('bmo_settings') || 'null') || {
   sttLang: 'fr-FR',
   ttsVoice: '',
@@ -1036,12 +1059,17 @@ let settings = JSON.parse(localStorage.getItem('bmo_settings') || 'null') || {
   ttsVolume: 1,
   autoSpeak: true,
   sound: true,
-  wsUrl: 'ws://localhost:8001/chat/ws',
-  apiUrl: 'http://localhost:8001'
+  wsUrl: defaultWsUrl(),
+  apiUrl: defaultApiUrl()
 };
 
-if (settings.wsUrl === 'ws://localhost:8001/chat/ws') settings.wsUrl = 'ws://localhost:8001/chat/ws';
-if (!settings.apiUrl || settings.apiUrl === 'http://localhost:8001') settings.apiUrl = 'http://localhost:8001';
+/* Anyone who used an earlier build has the old hardcoded host saved in
+   localStorage, so replace those values rather than leaving them stuck.
+   A host the user typed themselves is left alone. */
+const LEGACY_API = ['http://localhost:8001', 'http://127.0.0.1:8001'];
+const LEGACY_WS = ['ws://localhost:8001/chat/ws', 'ws://127.0.0.1:8001/chat/ws'];
+if (!settings.apiUrl || LEGACY_API.includes(settings.apiUrl)) settings.apiUrl = defaultApiUrl();
+if (!settings.wsUrl || LEGACY_WS.includes(settings.wsUrl)) settings.wsUrl = defaultWsUrl();
 
 let authToken = localStorage.getItem('bmo_auth_token') || '';
 let authUser = JSON.parse(localStorage.getItem('bmo_auth_user') || 'null');
@@ -1066,25 +1094,62 @@ function showAuthMode(mode) {
 
 async function postAuth(path, payload) {
   showAuthError('');
+
+  // Only the fetch itself belongs in this try. It rejects when the request
+  // never got a reply -- wrong port, server down -- which is the one case
+  // that really means "not reachable". An HTTP error is a resolved promise.
+  let response;
   try {
-    const response = await fetch(`${settings.apiUrl}${path}`, {
+    response = await fetch(`${settings.apiUrl}${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload)
     });
-    const data = await response.json();
-    if (!response.ok) {
-      showAuthError(data.detail || 'Login failed.');
-      return;
-    }
-    authToken = data.token;
-    authUser = data.user;
-    localStorage.setItem('bmo_auth_token', authToken);
-    localStorage.setItem('bmo_auth_user', JSON.stringify(authUser));
-    startAppAfterLogin();
   } catch (error) {
-    showAuthError('Backend not reachable. Start FastAPI first.');
+    showAuthError(`Backend not reachable at ${settings.apiUrl}. Start FastAPI first.`);
+    return;
   }
+
+  // Read as text, then try to parse. FastAPI returns 500 as the plain string
+  // "Internal Server Error", so response.json() threw and fell into the catch
+  // above -- which is why a running backend reported itself unreachable while
+  // the real error was a database failure.
+  const raw = await response.text();
+  let data = null;
+  try { data = raw ? JSON.parse(raw) : null; } catch (parseError) { data = null; }
+
+  if (!response.ok) {
+    let detail = (data && (data.detail || data.message)) || raw.trim() || response.statusText;
+
+    // A FastAPI 422 is an array of validation objects, and each one carries an
+    // "input" field holding the body that was submitted -- the password among
+    // it. Take only the field name and the message; never dump the raw JSON.
+    if (Array.isArray(detail)) {
+      detail = detail
+        .map(item => {
+          const field = Array.isArray(item.loc) ? item.loc.slice(1).join('.') : '';
+          const msg = item.msg || 'invalid';
+          return field ? `${field}: ${msg}` : msg;
+        })
+        .join('; ');
+    } else if (typeof detail !== 'string') {
+      detail = response.statusText || 'Request failed.';
+    }
+
+    showAuthError(`HTTP ${response.status}: ${detail.slice(0, 300)}`);
+    return;
+  }
+
+  if (!data || !data.token) {
+    showAuthError('The server replied without a token. Check the backend log.');
+    return;
+  }
+
+  authToken = data.token;
+  authUser = data.user;
+  localStorage.setItem('bmo_auth_token', authToken);
+  localStorage.setItem('bmo_auth_user', JSON.stringify(authUser));
+  startAppAfterLogin();
 }
 
 function loginUser() {
@@ -1231,8 +1296,10 @@ function saveSettings() {
   settings.ttsVoice  = document.getElementById('ttsVoice').value;
   settings.ttsRate   = parseFloat(document.getElementById('ttsRate').value);
   settings.ttsVolume = parseFloat(document.getElementById('ttsVolume').value);
-  settings.wsUrl     = document.getElementById('wsUrl').value.trim();
-  settings.apiUrl    = document.getElementById('apiUrl').value.replace(/\/$/, '');
+  // Blank means "auto": fall back to this page's own origin rather than
+  // storing an empty string, which would leave the WebSocket with no address.
+  settings.wsUrl     = document.getElementById('wsUrl').value.trim() || defaultWsUrl();
+  settings.apiUrl    = document.getElementById('apiUrl').value.trim().replace(/\/$/, '') || defaultApiUrl();
   localStorage.setItem('bmo_settings', JSON.stringify(settings));
   loadSettingsUI();
   closeSettings();

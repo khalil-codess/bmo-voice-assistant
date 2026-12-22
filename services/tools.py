@@ -13,6 +13,7 @@ from typing import List, Optional
 import httpx
 
 from core.config import settings
+from core.errors import safe_message
 from services import calendar
 from services import contacts
 from services import knowledge
@@ -258,7 +259,8 @@ def _check_recent_email_sync(limit: int) -> str:
 
             return "\n".join(lines)
     except Exception as exc:
-        return f"I could not check email: {exc}"
+        # Not str(exc): imaplib puts the server's raw response here.
+        return safe_message("I could not check email", exc)
 
 
 def parse_send_email_request(message: str) -> dict:
@@ -342,7 +344,8 @@ def _send_email_sync(to_email: str, subject: str, body: str) -> str:
 
         return f"Email sent to {to_email}."
     except Exception as exc:
-        return f"I could not send the email: {exc}"
+        # Not str(exc): smtplib puts the server's raw response here.
+        return safe_message("I could not send the email", exc)
 
 
 async def check_calendar(days: int = 1) -> str:
@@ -354,7 +357,10 @@ async def check_calendar(days: int = 1) -> str:
             response = await client.get(settings.CALENDAR_ICS_URL)
             response.raise_for_status()
     except Exception as exc:
-        return f"I could not read the calendar: {exc}"
+        # Not str(exc): CALENDAR_ICS_URL is itself the secret -- anyone
+        # holding it can read the whole calendar -- and httpx includes the
+        # full URL in its exception text.
+        return safe_message("I could not read the calendar", exc)
 
     events = _parse_ics_events(response.text)
     today = date.today()

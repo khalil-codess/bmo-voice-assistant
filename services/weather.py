@@ -4,6 +4,7 @@ from typing import Optional
 import httpx
 
 from core.config import settings
+from core.errors import safe_message
 
 
 def parse_city(message: str) -> str:
@@ -29,7 +30,9 @@ async def weather_summary(message: str = "") -> str:
     try:
         current = await _fetch_weather(city)
     except Exception as exc:
-        return f"I could not read the weather: {exc}"
+        # Not str(exc): the request URL carries ?appid=<key>, and httpx puts
+        # the whole URL in the exception text.
+        return safe_message("I could not read the weather", exc)
 
     current_weather = current["weather"][0]
     temp = round(current["main"]["temp"])

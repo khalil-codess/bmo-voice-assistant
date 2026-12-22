@@ -7,7 +7,7 @@ FastAPI backend for the BMO voice assistant.
 - Text chat over HTTP and WebSocket
 - Voice chat over WebSocket for a Raspberry Pi client
 - Groq LLM responses
-- Local Whisper speech-to-text
+- Speech-to-text on Groq (whisper-large-v3-turbo), or locally with Whisper
 - Edge TTS speech output
 - Optional email checking over IMAP
 - Optional email sending over SMTP
@@ -31,13 +31,13 @@ Edit `.env` and add your Groq key. To enable email and calendar commands, also f
 ## Run the backend
 
 ```bash
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+uvicorn main:app --host 0.0.0.0 --port 8001 --reload
 ```
 
 Quick test:
 
 ```bash
-curl -X POST http://localhost:8000/chat/message \
+curl -X POST http://localhost:8001/chat/message \
   -H "Content-Type: application/json" \
   -d '{"message": "Bonjour BMO !", "session_id": "test"}'
 ```
@@ -57,8 +57,10 @@ pip install -r requirements.txt
 Start the backend first, then run the Pi client:
 
 ```bash
-python pi_voice_client.py --url ws://YOUR_BACKEND_IP:8000/voice/ws
+python pi_voice_client.py --host YOUR_BACKEND_IP
 ```
+
+`--host` takes `192.168.1.40`, `192.168.1.40:9000` or `https://bmo.example.com`; the port defaults to 8001 and the WebSocket, reminder and transcribe URLs are derived from it. Pass `--url`, `--reminder-url` or `--transcribe-url` to override any of them individually.
 
 Press Enter, talk for the configured recording window, then BMO will answer through the default speaker. Use `--seconds 8` for longer recordings.
 
@@ -66,13 +68,18 @@ Wake-word mode:
 
 ```bash
 python pi_voice_client.py \
-  --url ws://127.0.0.1:8001/voice/ws \
-  --transcribe-url http://127.0.0.1:8001/voice/transcribe \
+  --host YOUR_BACKEND_IP \
   --wake-word \
   --wake-phrase "hey bmo"
 ```
 
-In this mode, the Pi records short audio chunks and listens for "hey bmo". When detected, it records your command and sends it to BMO. Use `WHISPER_MODEL=tiny` on Raspberry Pi for faster wake-word checks.
+In this mode, the Pi records short audio chunks and listens for "hey bmo". When detected, it records your command and sends it to BMO.
+
+### Speech-to-text backend
+
+`STT_BACKEND=groq` (the default) sends the audio to `whisper-large-v3-turbo` using the same `GROQ_API_KEY` as chat. Nothing extra to install.
+
+`STT_BACKEND=local` runs Whisper on the machine instead. It needs no network, but it needs `pip install openai-whisper`, which pulls in PyTorch (~2.5 GB) and downloads the model on first use. On a Raspberry Pi set `WHISPER_MODEL=tiny` to keep it bearable.
 
 ## Endpoints
 
@@ -144,7 +151,7 @@ Set `OPENWEATHER_API_KEY` in `.env` first. You can get a key from OpenWeatherMap
 Send email test:
 
 ```bash
-curl -X POST http://localhost:8000/email/send \
+curl -X POST http://localhost:8001/email/send \
   -H "Content-Type: application/json" \
   -d '{"to":"friend@example.com","subject":"Hello","body":"This is a test from BMO."}'
 ```
