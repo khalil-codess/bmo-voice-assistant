@@ -2,6 +2,11 @@
 
 FastAPI backend for the BMO voice assistant.
 
+A joint project with [Mohamed Aziz Ben Rejeb](https://github.com/Rejeb1).
+The original repository is [Rejeb1/BMO](https://github.com/Rejeb1/BMO); this
+one carries the same history plus later work on security, portability and the
+speech-to-text backend.
+
 ## What is included
 
 - Text chat over HTTP and WebSocket
